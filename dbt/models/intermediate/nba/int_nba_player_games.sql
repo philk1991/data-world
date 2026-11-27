@@ -5,10 +5,15 @@
 -- player_team_id is null in the raw data for tens of thousands of rows (all of
 -- 2021-22, a few thousand a season since 2003), so the team falls back to the
 -- game's home or away team by is_home.
--- "Played" means minutes_played is not null (and the game has a date and a known
--- type). Before 1964-65 most games record every player's minutes as 0, so
--- minutes_played is nulled for any game whose minutes sum to 0 rather than read
--- as zero.
+-- "Played" means the player appeared: minutes over 0, any non-zero box stat or
+-- plus-minus, or (1996-97 on) an event in the play-by-play. The raw feed lists
+-- players who didn't play with 0 minutes and an all-zero line, and no DNP
+-- comment, so 0 minutes alone can't decide it: a free-throw substitution plays
+-- 0 seconds, and some feeds round a stint under a minute down to 0. Both count
+-- as games, as they do on NBA.com. The row also needs minutes_played not null,
+-- a date and a known type. Before 1964-65 most games record every player's
+-- minutes as 0, so minutes_played is nulled for any game whose minutes sum to 0
+-- rather than read as zero.
 -- A shooting pair with more makes than attempts is impossible (71 free-throw and
 -- 25 field-goal rows, mostly before 1984) and is nulled, so rates never pass 1.
 -- Double-doubles and triple-doubles are counted from the box score here, the one
@@ -25,16 +30,50 @@ games AS (
         {{ ref('stg_nba_games') }}
 ),
 
--- Transform
-played AS (
+play_events AS (
     SELECT *
     FROM
-        box_scores
+        {{ ref('int_nba_play_events') }}
+),
+
+-- Transform
+play_by_play_appearances AS (
+    SELECT DISTINCT
+        game_id,
+        person_id
+    FROM
+        play_events
+),
+
+played AS (
+    SELECT b.*
+    FROM
+        box_scores b
+    LEFT JOIN
+        play_by_play_appearances a
+        USING (game_id, person_id)
     WHERE
-        person_id IS NOT NULL
-        AND minutes_played IS NOT NULL
-        AND game_date IS NOT NULL
-        AND game_type IS NOT NULL
+        b.person_id IS NOT NULL
+        AND b.minutes_played IS NOT NULL
+        AND b.game_date IS NOT NULL
+        AND b.game_type IS NOT NULL
+        AND (
+            b.minutes_played > 0
+            OR COALESCE(b.points, 0) <> 0
+            OR COALESCE(b.field_goals_attempted, 0) <> 0
+            OR COALESCE(b.three_pointers_attempted, 0) <> 0
+            OR COALESCE(b.free_throws_attempted, 0) <> 0
+            OR COALESCE(b.rebounds_total, 0) <> 0
+            OR COALESCE(b.rebounds_offensive, 0) <> 0
+            OR COALESCE(b.rebounds_defensive, 0) <> 0
+            OR COALESCE(b.assists, 0) <> 0
+            OR COALESCE(b.steals, 0) <> 0
+            OR COALESCE(b.blocks, 0) <> 0
+            OR COALESCE(b.turnovers, 0) <> 0
+            OR COALESCE(b.fouls_personal, 0) <> 0
+            OR COALESCE(b.plus_minus_points, 0) <> 0
+            OR a.person_id IS NOT NULL
+        )
 ),
 
 resolved AS (

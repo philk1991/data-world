@@ -211,7 +211,7 @@ Distinct seasons with at least one game with recorded minutes among the games th
 {% enddocs %}
 
 {% docs nba__games_played__player %}
-Distinct games the player appeared in with recorded minutes.
+Distinct games the player appeared in: minutes over 0, a non-zero box stat or plus-minus, or (1996-97 on) an event in the play-by-play. A zero-second free-throw substitution counts; a 0-minute, all-zero line with no play-by-play event is a DNP and doesn't.
 {% enddocs %}
 
 {# ── Player totals and per-game rates (grain comes from the model) ─────── #}

@@ -17,6 +17,12 @@ box_scores AS (
         {{ ref('stg_nba_player_statistics') }}
 ),
 
+player_games AS (
+    SELECT *
+    FROM
+        {{ ref('int_nba_player_games') }}
+),
+
 -- Transform
 box_score_names AS (
     SELECT
@@ -39,11 +45,9 @@ career_span AS (
         MAX(season_start_year) AS last_season_start_year,
         COUNT(DISTINCT season_start_year) AS seasons_played
     FROM
-        box_scores
+        player_games
     WHERE
-        person_id IS NOT NULL
-        AND minutes_played IS NOT NULL
-        AND game_type IN {{ nba_competitive_game_types() }}
+        is_competitive
     GROUP BY
         person_id
 ),

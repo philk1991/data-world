@@ -4,7 +4,10 @@ models:
   - name: int_nba_player_games
     description: >
       One row per player per game played, every game type, with the player's
-      team resolved: player_team_id is null in the raw data for all of 2021-22
+      team resolved. Played means an appearance: minutes over 0, any non-zero
+      box stat or plus-minus, or (1996-97 on) a play-by-play event; the raw
+      feed lists DNPs as 0-minute, all-zero lines. The team is recovered where
+      it is missing: player_team_id is null in the raw data for all of 2021-22
       and a few thousand rows a season since 2003, so the team falls back to the
       game's home or away team by is_home. is_competitive marks the Regular
       Season, Play-in Tournament, Playoffs and NBA Cup Final, the games the team

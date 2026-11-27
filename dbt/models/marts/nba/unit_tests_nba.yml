@@ -689,7 +689,9 @@ unit_tests:
     model: int_nba_player_games
     description: >
       Asserts the played-game filter (minutes, person, date and type all
-      present), team recovery from the game's home/away team when the raw team
+      present, and an appearance: minutes over 0, a non-zero stat or a
+      play-by-play event, so a 0-minute all-zero row is a DNP unless the
+      play-by-play shows a zero-second substitution), team recovery from the game's home/away team when the raw team
       id is blank, is_competitive by game type, minutes nulled for a game where
       nobody has minutes recorded, impossible shooting pairs (made > attempted)
       nulled, and double/triple-doubles from the box score (an unrecorded
@@ -716,6 +718,14 @@ unit_tests:
           - {game_id: 1, person_id: 5, player_team_id: 10, is_home: true, game_date: null, season_start_year: 2021, game_type: Regular Season, minutes_played: 10, points: 0}
           - {game_id: 1, person_id: 6, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: null, minutes_played: 10, points: 0}
           - {game_id: 1, person_id: null, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season, minutes_played: 10, points: 0}
+          # 0 minutes, all-zero line: subbed in for free throws (play-by-play event) -> played; no event -> DNP, excluded
+          - {game_id: 1, person_id: 7, player_team_id: 10, opponent_team_id: 20, is_home: true, game_date: 2021-11-01, season_start_year: 2021,
+             game_type: Regular Season, minutes_played: 0, points: 0, rebounds_total: 0, assists: 0, plus_minus_points: 0}
+          - {game_id: 1, person_id: 8, player_team_id: 10, opponent_team_id: 20, is_home: true, game_date: 2021-11-01, season_start_year: 2021,
+             game_type: Regular Season, minutes_played: 0, points: 0, rebounds_total: 0, assists: 0, plus_minus_points: 0}
+      - input: ref('int_nba_play_events')
+        rows:
+          - {game_id: 1, person_id: 7, event_type: substitution}
     expect:
       rows:
         # FT 5/4 is impossible -> both nulled; points-rebounds-assists triple-double
@@ -724,6 +734,8 @@ unit_tests:
            is_double_double: true, is_triple_double: true}
         - {game_id: 1, person_id: 2, team_id: 20, opponent_team_id: 10, is_team_inferred: true, is_competitive: true, minutes_played: 20,
            is_double_double: true, is_triple_double: false}
+        - {game_id: 1, person_id: 7, team_id: 10, opponent_team_id: 20, is_team_inferred: false, is_competitive: true, minutes_played: 0,
+           is_double_double: false, is_triple_double: false}
         # the only player in game 2 has 0 minutes -> minutes not recorded
         - {game_id: 2, person_id: 3, team_id: 30, opponent_team_id: 40, is_team_inferred: false, is_competitive: false, minutes_played: null,
            is_double_double: false, is_triple_double: false}
