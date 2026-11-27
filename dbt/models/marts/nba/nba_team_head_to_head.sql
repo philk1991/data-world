@@ -3,7 +3,9 @@
 -- against an opponent is its record directly; the reverse matchup is a separate
 -- row. Restricted to competitive meetings (Regular Season, Playoffs, Play-in
 -- Tournament and NBA Cup Final) to exclude preseason and All-Star exhibitions.
--- Join nba_team_dim on either id for team names.
+-- Join nba_team_dim on either id for team names. The point totals let rows be
+-- combined (e.g. a team against a whole conference): every competitive game has
+-- both scores, so each average is its total over games_played.
 WITH team_box AS (
     SELECT *
     FROM
@@ -34,6 +36,8 @@ SELECT
     COUNT(CASE WHEN is_win = FALSE THEN 1 END) AS losses,
     COUNT(CASE WHEN is_win THEN 1 END)::DOUBLE
     / NULLIF(COUNT(CASE WHEN is_win IS NOT NULL THEN 1 END), 0) AS win_pct,
+    SUM(team_score) AS total_points_for,
+    SUM(opponent_score) AS total_points_against,
     AVG(team_score) AS avg_points_for,
     AVG(opponent_score) AS avg_points_against,
     AVG(team_score - opponent_score) AS avg_point_margin,

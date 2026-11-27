@@ -92,6 +92,14 @@ Games lost by team_id.
 Wins divided by decided games (wins + losses), 0-1.
 {% enddocs %}
 
+{% docs nba__total_points_for %}
+Total points the team scored, summed over its games (additive).
+{% enddocs %}
+
+{% docs nba__total_points_against %}
+Total points the team conceded, summed over its games (additive).
+{% enddocs %}
+
 {% docs nba__games_played__team %}
 Regular season games the team played that season.
 {% enddocs %}

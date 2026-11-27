@@ -12,6 +12,9 @@ from dagster_data_world.assets import (
     nba_assets,
     all_dbt_assets,
     dbt_project,
+    nao_nba_context,
+    nba_metrics_field_guide,
+    cube_answers_golden_questions,
 )
 from dagster_data_world.resources import LakeResource, SpotifyClientResource
 from dagster_data_world.jobs import (
@@ -41,7 +44,10 @@ defs = Definitions(
         raw_sb_lineups,
         *nba_assets,
         all_dbt_assets,
+        nao_nba_context,
+        nba_metrics_field_guide,
     ],
+    asset_checks=[cube_answers_golden_questions],
     resources={
         "lake": LakeResource(),
         "spotify": SpotifyClientResource(

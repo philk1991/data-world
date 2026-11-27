@@ -9,27 +9,33 @@ models:
       Ordered by game_date descending.
     columns:
       - name: game_id
+        data_type: bigint
         description: "{{ doc('nba__game_id') }}"
         tests:
           - not_null
           - unique
       - name: game_date
+        data_type: date
         description: "{{ doc('nba__game_date') }}"
         tests:
           - not_null
       - name: game_datetime_est
+        data_type: timestamp
         description: "{{ doc('nba__game_datetime_est') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: is_neutral_site
+        data_type: boolean
         description: >
           True for games with no real home court: the 2020 Orlando bubble
           (scrimmages, seeding games, play-in and playoffs), NBA Cup semifinals
@@ -40,65 +46,92 @@ models:
         tests:
           - not_null
       - name: home_team_id
+        data_type: bigint
         description: "{{ doc('nba__home_team_id') }}"
         tests:
           - not_null
       - name: home_team_name
+        data_type: varchar
         description: Name of the home team.
       - name: away_team_id
+        data_type: bigint
         description: "{{ doc('nba__away_team_id') }}"
         tests:
           - not_null
       - name: away_team_name
+        data_type: varchar
         description: Name of the away team.
       - name: home_score
+        data_type: bigint
         description: "{{ doc('nba__home_score') }}"
       - name: away_score
+        data_type: bigint
         description: "{{ doc('nba__away_score') }}"
       - name: point_margin
+        data_type: bigint
         description: "{{ doc('nba__point_margin__game') }}"
       - name: home_team_won
+        data_type: boolean
         description: "{{ doc('nba__home_team_won') }}"
         tests:
           - not_null
       - name: attendance
+        data_type: bigint
         description: "{{ doc('nba__attendance') }}"
       - name: arena_name
+        data_type: varchar
         description: Name of the arena the game was played in.
       - name: home_field_goals_made
+        data_type: bigint
         description: Field goals made by the home team.
       - name: home_field_goals_attempted
+        data_type: bigint
         description: Field goals attempted by the home team.
       - name: home_three_pointers_made
+        data_type: bigint
         description: Three pointers made by the home team.
       - name: home_rebounds_total
+        data_type: bigint
         description: Total rebounds by the home team.
       - name: home_assists
+        data_type: bigint
         description: Assists by the home team.
       - name: home_turnovers
+        data_type: bigint
         description: Turnovers by the home team.
       - name: home_points_in_the_paint
+        data_type: bigint
         description: Points in the paint scored by the home team.
       - name: away_field_goals_made
+        data_type: bigint
         description: Field goals made by the away team.
       - name: away_field_goals_attempted
+        data_type: bigint
         description: Field goals attempted by the away team.
       - name: away_three_pointers_made
+        data_type: bigint
         description: Three pointers made by the away team.
       - name: away_rebounds_total
+        data_type: bigint
         description: Total rebounds by the away team.
       - name: away_assists
+        data_type: bigint
         description: Assists by the away team.
       - name: away_turnovers
+        data_type: bigint
         description: Turnovers by the away team.
       - name: away_points_in_the_paint
+        data_type: bigint
         description: Points in the paint scored by the away team.
       - name: ingested_at
+        data_type: timestamp
         description: "{{ doc('nba__ingested_at') }}"
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per game_id
         additive: true
@@ -270,51 +303,67 @@ models:
               - season_start_year
     columns:
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
         tests:
           - not_null
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: games_played
+        data_type: bigint
         description: "{{ doc('nba__games_played__team') }}"
         tests:
           - not_null
       - name: wins
+        data_type: bigint
         description: "{{ doc('nba__wins') }}"
         tests:
           - not_null
       - name: losses
+        data_type: bigint
         description: "{{ doc('nba__losses') }}"
         tests:
           - not_null
       - name: home_wins
+        data_type: bigint
         description: Wins in games where the team was the home side.
         tests:
           - not_null
       - name: away_wins
+        data_type: bigint
         description: Wins in games where the team was the away side.
         tests:
           - not_null
-      - name: win_pct
-        description: "{{ doc('nba__win_pct') }}"
       - name: total_points_for
-        description: Total points scored across the season's games.
+        data_type: hugeint
+        description: "{{ doc('nba__total_points_for') }} Across the season's games."
       - name: total_points_against
-        description: Total points conceded across the season's games.
+        data_type: hugeint
+        description: "{{ doc('nba__total_points_against') }} Across the season's games."
+      - name: win_pct
+        data_type: double
+        description: "{{ doc('nba__win_pct') }}"
       - name: points_for_per_game
+        data_type: double
         description: Average points scored per game.
       - name: points_against_per_game
+        data_type: double
         description: Average points conceded per game.
       - name: point_margin_per_game
+        data_type: double
         description: Average scoring margin per game (points for minus against).
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (team_id, season_start_year)
         additive: true
@@ -331,48 +380,61 @@ models:
       Intended as the join target that gives every team_id a readable label.
     columns:
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
         tests:
           - not_null
           - unique
       - name: current_team_city
+        data_type: varchar
         description: City of the franchise's most recent era.
         tests:
           - not_null
       - name: current_team_name
+        data_type: varchar
         description: Team name of the franchise's most recent era.
         tests:
           - not_null
       - name: current_full_name
+        data_type: varchar
         description: City and name concatenated (e.g. "Los Angeles Lakers").
         tests:
           - not_null
       - name: current_team_abbrev
+        data_type: varchar
         description: Team abbreviation of the most recent era.
       - name: current_league
+        data_type: varchar
         description: League of the most recent era (NBA, BAA, ABA, etc.).
         tests:
           - not_null
       - name: current_era_season_founded
+        data_type: bigint
         description: First season of the franchise's most recent era.
         tests:
           - not_null
       - name: current_era_active_till
+        data_type: bigint
         description: Last season of the current era; null when still active.
       - name: franchise_first_season
+        data_type: bigint
         description: Earliest founding season across all of the franchise's eras.
         tests:
           - not_null
       - name: franchise_era_count
+        data_type: bigint
         description: Number of distinct eras (relocations/renames) on record.
         tests:
           - not_null
       - name: has_relocated_or_renamed
+        data_type: boolean
         description: True when the franchise has more than one era on record.
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per team_id
         purpose: Resolve each team_id to its latest franchise identity and expose relocation/rename history as a single dimension row.
@@ -393,41 +455,56 @@ models:
       adds age and physical profile to the player stats marts.
     columns:
       - name: person_id
+        data_type: bigint
         description: "{{ doc('nba__person_id') }}"
         tests:
           - not_null
           - unique
       - name: first_name
+        data_type: varchar
         description: "{{ doc('nba__first_name') }} Taken from the latest box score when the player has no bio record."
       - name: last_name
+        data_type: varchar
         description: "{{ doc('nba__last_name') }} Taken from the latest box score when the player has no bio record."
       - name: player_name
+        data_type: varchar
         description: First and last name joined with a space; null when both are missing.
       - name: has_bio_record
+        data_type: boolean
         description: >
           True when the player has a row in the bio table. False for players who
           only appear in the box scores, whose bio columns are all null.
         tests:
           - not_null
       - name: birth_date
+        data_type: date
         description: "{{ doc('nba__birth_date') }}"
       - name: height_inches
+        data_type: bigint
         description: "{{ doc('nba__height_inches') }}"
       - name: height_cm
+        data_type: double
         description: height_inches converted to centimetres, rounded to 0.1.
       - name: height_feet_inches
+        data_type: varchar
         description: Height as feet-inches (e.g. "6-9"), the way NBA rosters list it.
       - name: body_weight_lbs
+        data_type: bigint
         description: "{{ doc('nba__body_weight_lbs') }}"
       - name: body_weight_kg
+        data_type: double
         description: body_weight_lbs converted to kilograms, rounded to 0.1.
       - name: is_guard
+        data_type: boolean
         description: "{{ doc('nba__is_guard') }}"
       - name: is_forward
+        data_type: boolean
         description: "{{ doc('nba__is_forward') }}"
       - name: is_center
+        data_type: boolean
         description: "{{ doc('nba__is_center') }}"
       - name: position
+        data_type: varchar
         description: >
           Listed positions combined from the guard/forward/center flags in that
           order (G, F, C, G-F, F-C); null when no position is listed.
@@ -436,18 +513,25 @@ models:
               arguments:
                 values: ['G', 'F', 'C', 'G-F', 'F-C', 'G-C', 'G-F-C']
       - name: school
+        data_type: varchar
         description: College or school the player came from; null when unknown.
       - name: country
+        data_type: varchar
         description: Country the player is from; null when unknown.
       - name: is_undrafted
+        data_type: boolean
         description: "{{ doc('nba__is_undrafted') }}"
       - name: draft_year
+        data_type: bigint
         description: "{{ doc('nba__draft_year') }}"
       - name: draft_round
+        data_type: bigint
         description: "{{ doc('nba__draft_round') }}"
       - name: draft_number
+        data_type: bigint
         description: "{{ doc('nba__draft_number') }}"
       - name: has_competitive_games
+        data_type: boolean
         description: >
           True when the person played at least one competitive game (Regular
           Season, Playoffs, Play-in Tournament or NBA Cup Final) with recorded
@@ -461,26 +545,36 @@ models:
         tests:
           - not_null
       - name: first_game_date
+        data_type: date
         description: "{{ doc('nba__first_game_date') }} Over every competitive game (Regular Season, Playoffs, Play-in Tournament, NBA Cup Final); null for players with none."
       - name: last_game_date
+        data_type: date
         description: "{{ doc('nba__last_game_date') }} Over every competitive game (Regular Season, Playoffs, Play-in Tournament, NBA Cup Final); null for players with none."
       - name: first_season_start_year
+        data_type: bigint
         description: "{{ doc('nba__first_season_start_year') }} Over every competitive game; null when they have none."
       - name: last_season_start_year
+        data_type: bigint
         description: "{{ doc('nba__last_season_start_year') }} Over every competitive game; null when they have none."
       - name: seasons_played
+        data_type: bigint
         description: "{{ doc('nba__seasons_played') }} Over every competitive game; null when they have none."
       - name: played_in_last_two_seasons
+        data_type: boolean
         description: >
           True when the player's last competitive game is in the latest season in
           the dataset or the one before, a proxy for an active player that still
           holds early in a new season; null when they have no competitive games.
       - name: age_at_first_game
+        data_type: bigint
         description: Age in completed years on first_game_date; null when birth_date or first_game_date is null.
       - name: age_at_last_game
+        data_type: bigint
         description: Age in completed years on last_game_date; null when birth_date or last_game_date is null.
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per person_id
         purpose: Resolve each person_id to a single biography row with physical profile, draft and career span, so player stats can be profiled by age, height and weight.
@@ -511,18 +605,22 @@ models:
               - game_type
     columns:
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
         tests:
           - not_null
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
@@ -530,81 +628,116 @@ models:
               arguments:
                 values: ["Regular Season", "Play-in Tournament", "Playoffs", "NBA Cup Final"]
       - name: games_played
+        data_type: bigint
         description: "{{ doc('nba__games_played__team_advanced') }}"
         tests:
           - not_null
       - name: wins
+        data_type: bigint
         description: "{{ doc('nba__wins') }}"
       - name: losses
+        data_type: bigint
         description: "{{ doc('nba__losses') }}"
       - name: possessions
+        data_type: double
         description: "{{ doc('nba__possessions') }} Estimated once from the season's summed counts over games_with_full_box."
       - name: offensive_rating
+        data_type: double
         description: "{{ doc('nba__offensive_rating') }} Season points over season possessions; 1973-74 on."
       - name: defensive_rating
+        data_type: double
         description: "{{ doc('nba__defensive_rating') }} Season opponent points over season possessions; 1973-74 on."
       - name: net_rating
+        data_type: double
         description: "{{ doc('nba__net_rating') }}"
       - name: pace
+        data_type: double
         description: "{{ doc('nba__pace') }} From season possessions and team minutes."
       - name: effective_field_goal_pct
+        data_type: double
         description: "{{ doc('nba__effective_field_goal_pct') }} From season totals."
       - name: true_shooting_pct
+        data_type: double
         description: "{{ doc('nba__true_shooting_pct') }} From season totals."
       - name: assist_pct
+        data_type: double
         description: "{{ doc('nba__assist_pct__team') }} From season totals."
       - name: rebound_pct
+        data_type: double
         description: "{{ doc('nba__rebound_pct') }} Team rebounds over team plus opponent rebounds, from season totals."
       - name: turnover_pct
+        data_type: double
         description: "{{ doc('nba__turnover_pct') }}"
       - name: three_point_attempt_rate
+        data_type: double
         description: "{{ doc('nba__three_point_attempt_rate') }}"
       - name: points_in_paint_share
+        data_type: double
         description: Share of points scored in the paint, 0-1, over the games where paint points were recorded (from ~1996-97).
       - name: fast_break_points_share
+        data_type: double
         description: Share of points scored on fast breaks, 0-1, over the games where fast-break points were recorded (from ~1996-97).
       - name: offensive_rebound_pct
+        data_type: double
         description: "{{ doc('nba__offensive_rebound_pct') }}"
       - name: free_throw_rate
+        data_type: double
         description: "{{ doc('nba__free_throw_rate') }}"
       - name: opp_effective_field_goal_pct
+        data_type: double
         description: "{{ doc('nba__opp_effective_field_goal_pct') }}"
       - name: opp_turnover_pct
+        data_type: double
         description: "{{ doc('nba__opp_turnover_pct') }}"
       - name: defensive_rebound_pct
+        data_type: double
         description: "{{ doc('nba__defensive_rebound_pct') }}"
       - name: opp_free_throw_rate
+        data_type: double
         description: "{{ doc('nba__opp_free_throw_rate') }}"
       - name: margin_of_victory
+        data_type: double
         description: Average points margin per game (points minus opponent points over games_played). All seasons.
       - name: pythagorean_wins
+        data_type: double
         description: >
           Wins expected from points scored and allowed, games × PTS^14 / (PTS^14 + opponent PTS^14)
           (Basketball-Reference's exponent). All seasons.
       - name: luck_wins
+        data_type: double
         description: Actual wins minus pythagorean_wins; positive means the team won more than its scoring margin suggests.
       - name: simple_rating_system
+        data_type: double
         description: >
           SRS: margin of victory adjusted for opponent strength, in points per game; the league is centred
           on 0 each season. Basketball-Reference's iterative definition (int_nba_team_season_srs).
           Regular Season only; null for other game types.
       - name: strength_of_schedule
+        data_type: double
         description: SOS = SRS minus margin of victory; positive means a harder-than-average schedule. Regular Season only.
       - name: relative_offensive_rating
+        data_type: double
         description: Offensive rating minus the league's offensive rating that season and game type (nba_league_season_baselines).
       - name: relative_defensive_rating
+        data_type: double
         description: Defensive rating minus the league's offensive rating that season and game type; negative is better than average.
       - name: relative_pace
+        data_type: double
         description: Pace minus the league's pace that season and game type.
       - name: relative_effective_field_goal_pct
+        data_type: double
         description: Effective field goal percentage minus the league's that season and game type.
       - name: relative_true_shooting_pct
+        data_type: double
         description: True shooting percentage minus the league's that season and game type.
       - name: games_with_counts
+        data_type: bigint
         description: Games with box counts (counts_source team_box or player_sum); the sample for shooting and assist rates.
       - name: games_with_full_box
+        data_type: bigint
         description: Games from 1973-74 with a full box on both sides; the sample for possessions, ratings, pace and turnover and rebound shares.
       - name: coverage_flag
+        data_type: varchar
         description: >
           How much of the season the samples cover: full (every game has a full box), shooting_only (box counts
           for every game but no full boxes), partial (some games have box counts), scores_only (none do).
@@ -614,11 +747,14 @@ models:
               arguments:
                 values: ["full", "shooting_only", "partial", "scores_only"]
       - name: formula_version
+        data_type: varchar
         description: "{{ doc('nba__formula_version') }}"
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (team_id, season_start_year, game_type)
         additive: false
@@ -795,6 +931,7 @@ models:
               - game_type
     columns:
       - name: person_id
+        data_type: bigint
         description: "{{ doc('nba__person_id') }}"
         tests:
           - not_null
@@ -803,10 +940,13 @@ models:
                 to: ref('nba_players_dim')
                 field: person_id
       - name: first_name
+        data_type: varchar
         description: "{{ doc('nba__first_name') }} From the bio table, falling back to the box score when the player has no bio record."
       - name: last_name
+        data_type: varchar
         description: "{{ doc('nba__last_name') }} From the bio table, falling back to the box score when the player has no bio record."
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
@@ -815,10 +955,12 @@ models:
                 to: ref('nba_seasons_dim')
                 field: season_start_year
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }} The totals cover games of this type."
         tests:
           - not_null
@@ -827,10 +969,12 @@ models:
                 to: ref('nba_game_types_dim')
                 field: game_type
       - name: is_competitive
+        data_type: boolean
         description: "{{ doc('nba__is_competitive') }}"
         tests:
           - not_null
       - name: primary_team_id
+        data_type: bigint
         description: "{{ doc('nba__primary_team_id') }}"
         tests:
           - not_null:
@@ -844,93 +988,132 @@ models:
                 # Exhibition opponents (overseas clubs, All-Star teams) aren't franchises.
                 where: "is_competitive"
       - name: games_played
+        data_type: bigint
         description: "{{ doc('nba__games_played__player') }}"
         tests:
           - not_null
       - name: team_games_played
+        data_type: bigint
         description: "{{ doc('nba__team_games_played') }}"
         tests:
           - not_null:
               config:
                 where: "game_type <> 'All-Star Game'"
       - name: is_qualified
+        data_type: boolean
         description: "{{ doc('nba__is_qualified') }}"
       - name: is_fg_qualified
+        data_type: boolean
         description: "{{ doc('nba__is_fg_qualified') }}"
       - name: is_3p_qualified
+        data_type: boolean
         description: "{{ doc('nba__is_3p_qualified') }}"
       - name: is_ft_qualified
+        data_type: boolean
         description: "{{ doc('nba__is_ft_qualified') }}"
       - name: first_game_date
+        data_type: date
         description: "{{ doc('nba__first_game_date') }}"
         tests:
           - not_null
       - name: last_game_date
+        data_type: date
         description: "{{ doc('nba__last_game_date') }}"
         tests:
           - not_null
       - name: total_minutes
+        data_type: double
         description: "{{ doc('nba__total_minutes') }}"
       - name: total_points
+        data_type: double
         description: "{{ doc('nba__total_points') }}"
         tests:
           - not_null
       - name: total_rebounds
+        data_type: double
         description: "{{ doc('nba__total_rebounds') }}"
       - name: total_assists
+        data_type: double
         description: "{{ doc('nba__total_assists') }}"
       - name: total_steals
+        data_type: double
         description: "{{ doc('nba__total_steals') }}"
       - name: total_blocks
+        data_type: double
         description: "{{ doc('nba__total_blocks') }}"
       - name: total_turnovers
+        data_type: double
         description: "{{ doc('nba__total_turnovers') }}"
       - name: games_with_minutes
+        data_type: bigint
         description: "{{ doc('nba__games_with_minutes') }}"
       - name: games_with_rebounds
+        data_type: bigint
         description: "{{ doc('nba__games_with_rebounds') }}"
       - name: games_with_assists
+        data_type: bigint
         description: "{{ doc('nba__games_with_assists') }}"
       - name: games_with_steals
+        data_type: bigint
         description: "{{ doc('nba__games_with_steals') }}"
       - name: games_with_blocks
+        data_type: bigint
         description: "{{ doc('nba__games_with_blocks') }}"
       - name: games_with_turnovers
+        data_type: bigint
         description: "{{ doc('nba__games_with_turnovers') }}"
       - name: total_field_goals_made
+        data_type: double
         description: "{{ doc('nba__total_field_goals_made') }}"
       - name: total_field_goals_attempted
+        data_type: double
         description: "{{ doc('nba__total_field_goals_attempted') }}"
       - name: total_three_pointers_made
+        data_type: double
         description: "{{ doc('nba__total_three_pointers_made') }}"
       - name: total_three_pointers_attempted
+        data_type: double
         description: "{{ doc('nba__total_three_pointers_attempted') }}"
       - name: total_free_throws_made
+        data_type: double
         description: "{{ doc('nba__total_free_throws_made') }}"
       - name: total_free_throws_attempted
+        data_type: double
         description: "{{ doc('nba__total_free_throws_attempted') }}"
       - name: ts_points
+        data_type: double
         description: "{{ doc('nba__ts_points') }}"
       - name: ts_field_goals_attempted
+        data_type: double
         description: "{{ doc('nba__ts_field_goals_attempted') }}"
       - name: ts_free_throws_attempted
+        data_type: double
         description: "{{ doc('nba__ts_free_throws_attempted') }}"
       - name: efg_three_pointers_made
+        data_type: double
         description: "{{ doc('nba__efg_three_pointers_made') }}"
       - name: points_per_game
+        data_type: double
         description: "{{ doc('nba__points_per_game') }}"
       - name: rebounds_per_game
+        data_type: double
         description: "{{ doc('nba__rebounds_per_game') }}"
       - name: assists_per_game
+        data_type: double
         description: "{{ doc('nba__assists_per_game') }}"
       - name: field_goal_pct
+        data_type: double
         description: "{{ doc('nba__field_goal_pct') }} Over the season, counting made shots only in games where attempts were recorded."
       - name: three_point_pct
+        data_type: double
         description: "{{ doc('nba__three_point_pct') }} Over the season, counting made shots only in games where attempts were recorded."
       - name: free_throw_pct
+        data_type: double
         description: "{{ doc('nba__free_throw_pct') }} Over the season, counting made shots only in games where attempts were recorded."
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (person_id, season_start_year, game_type)
         additive: true
@@ -964,30 +1147,38 @@ models:
               - game_id
     columns:
       - name: person_id
+        data_type: bigint
         description: "{{ doc('nba__person_id') }}"
         tests:
           - not_null
       - name: game_id
+        data_type: bigint
         description: "{{ doc('nba__game_id') }}"
         tests:
           - not_null
       - name: first_name
+        data_type: varchar
         description: "{{ doc('nba__first_name') }} From the bio table, falling back to the box score when the player has no bio record."
       - name: last_name
+        data_type: varchar
         description: "{{ doc('nba__last_name') }} From the bio table, falling back to the box score when the player has no bio record."
       - name: game_date
+        data_type: date
         description: "{{ doc('nba__game_date') }}"
         tests:
           - not_null
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
@@ -996,174 +1187,250 @@ models:
                 to: ref('nba_game_types_dim')
                 field: game_type
       - name: is_competitive
+        data_type: boolean
         description: "{{ doc('nba__is_competitive') }}"
         tests:
           - not_null
       - name: player_team_id
+        data_type: bigint
         description: "{{ doc('nba__player_team_id') }} Null for a few All-Star rows with no game record."
         tests:
           - not_null:
               config:
                 where: "is_competitive"
+      - name: opponent_team_id
+        data_type: bigint
+        description: "{{ doc('nba__opponent_team_id') }}"
       - name: is_team_inferred
+        data_type: boolean
         description: "{{ doc('nba__is_team_inferred') }}"
         tests:
           - not_null
-      - name: opponent_team_id
-        description: "{{ doc('nba__opponent_team_id') }}"
       - name: is_home
+        data_type: boolean
         description: "{{ doc('nba__is_home') }}"
       - name: is_win
+        data_type: boolean
         description: "{{ doc('nba__is_win') }}"
       - name: is_starter
+        data_type: boolean
         description: True when the player started the game (starting_position is set), false when they came off the bench.
         tests:
           - not_null
       - name: starting_position
+        data_type: varchar
         description: "{{ doc('nba__starting_position') }}"
         tests:
           - accepted_values:
               arguments:
                 values: ["G", "F", "C"]
       - name: minutes_played
+        data_type: double
         description: "{{ doc('nba__minutes_played') }} Null where no player in the game has minutes recorded (most games before 1964-65)."
       - name: points
+        data_type: double
         description: "{{ doc('nba__points') }}"
       - name: rebounds_offensive
+        data_type: double
         description: "{{ doc('nba__rebounds_offensive') }}"
       - name: rebounds_defensive
+        data_type: double
         description: "{{ doc('nba__rebounds_defensive') }}"
       - name: rebounds_total
+        data_type: double
         description: "{{ doc('nba__rebounds_total') }}"
       - name: assists
+        data_type: double
         description: "{{ doc('nba__assists') }}"
       - name: steals
+        data_type: double
         description: "{{ doc('nba__steals') }}"
       - name: blocks
+        data_type: double
         description: "{{ doc('nba__blocks') }}"
       - name: turnovers
+        data_type: double
         description: "{{ doc('nba__turnovers') }}"
       - name: fouls_personal
+        data_type: double
         description: "{{ doc('nba__fouls_personal') }}"
       - name: field_goals_made
+        data_type: double
         description: "{{ doc('nba__field_goals_made') }}"
       - name: field_goals_attempted
+        data_type: double
         description: "{{ doc('nba__field_goals_attempted') }} Null in older games where attempts were not recorded."
       - name: field_goal_pct
+        data_type: double
         description: "{{ doc('nba__field_goal_pct') }} In this game; null when there were no attempts or attempts were not recorded."
       - name: three_pointers_made
+        data_type: double
         description: "{{ doc('nba__three_pointers_made') }} nba_player_season_stats only counts these in games where three_pointers_attempted is recorded."
       - name: three_pointers_attempted
+        data_type: double
         description: "{{ doc('nba__three_pointers_attempted') }} Null before the three-point line (1979-80) and where attempts were not recorded."
       - name: three_point_pct
+        data_type: double
         description: "{{ doc('nba__three_point_pct') }} In this game; null when there were no attempts or attempts were not recorded."
       - name: free_throws_made
+        data_type: double
         description: "{{ doc('nba__free_throws_made') }}"
       - name: free_throws_attempted
+        data_type: double
         description: "{{ doc('nba__free_throws_attempted') }} Null in older games where attempts were not recorded."
       - name: free_throw_pct
+        data_type: double
         description: "{{ doc('nba__free_throw_pct') }} In this game; null when there were no attempts or attempts were not recorded."
       - name: plus_minus_points
+        data_type: double
         description: Team points minus opponent points while the player was on the floor; null in older games where it was not recorded.
       - name: game_score
+        data_type: double
         description: "{{ doc('nba__game_score') }}"
       - name: usage_pct
+        data_type: double
         description: "{{ doc('nba__usage_pct') }} Null before 1996-97."
       - name: true_shooting_pct
+        data_type: double
         description: "{{ doc('nba__true_shooting_pct') }} Null before 1996-97."
       - name: effective_field_goal_pct
+        data_type: double
         description: "{{ doc('nba__effective_field_goal_pct') }} Null before 1996-97."
       - name: offensive_rating
+        data_type: double
         description: "{{ doc('nba__offensive_rating') }} Null before 1996-97."
       - name: defensive_rating
+        data_type: double
         description: "{{ doc('nba__defensive_rating') }} Null before 1996-97."
       - name: net_rating
+        data_type: double
         description: "{{ doc('nba__net_rating') }} Null before 1996-97."
       - name: assist_pct
+        data_type: double
         description: "{{ doc('nba__assist_pct__player') }} Null before 1996-97."
       - name: rebound_pct
+        data_type: double
         description: "{{ doc('nba__rebound_pct') }} Null before 1996-97."
       - name: player_impact_estimate
+        data_type: double
         description: "{{ doc('nba__player_impact_estimate') }} Null before 1996-97."
       - name: is_double_double
+        data_type: boolean
         description: "{{ doc('nba__is_double_double') }}"
         tests:
           - not_null
       - name: is_triple_double
+        data_type: boolean
         description: "{{ doc('nba__is_triple_double') }}"
         tests:
           - not_null
       - name: ts_points
+        data_type: double
         description: "{{ doc('nba__ts_points') }}"
       - name: ts_field_goals_attempted
+        data_type: double
         description: "{{ doc('nba__ts_field_goals_attempted') }}"
       - name: ts_free_throws_attempted
+        data_type: double
         description: "{{ doc('nba__ts_free_throws_attempted') }}"
       - name: efg_three_pointers_made
+        data_type: double
         description: "{{ doc('nba__efg_three_pointers_made') }} On this mart, pair it with field_goals_made and field_goals_attempted."
       - name: tov_pct_turnovers
+        data_type: double
         description: "Turnover % input: turnovers in games where tov_pct_plays exists. Turnover % = SUM(tov_pct_turnovers) / SUM(tov_pct_plays)."
       - name: tov_pct_plays
+        data_type: double
         description: "Turnover % input: plays used, FGA + 0.44 × FTA + TOV; null where any count is missing, before 1977-78 or outside competitive games."
       - name: usage_opportunity_numerator
+        data_type: double
         description: "Usage % input: plays used, FGA + 0.44 × FTA + TOV, set only where usage_opportunity exists. Usage % = SUM(usage_opportunity_numerator) / SUM(usage_opportunity)."
       - name: usage_opportunity
+        data_type: double
         description: "Usage % input: the team's plays while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: assist_opportunity_numerator
+        data_type: double
         description: "Assist % input: assists, set only where assist_opportunity exists. Assist % = SUM(assist_opportunity_numerator) / SUM(assist_opportunity)."
       - name: assist_opportunity
+        data_type: double
         description: "Assist % input: teammates' field goals made while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: offensive_rebound_opportunity_numerator
+        data_type: double
         description: "Offensive rebound % input: offensive rebounds, set only where offensive_rebound_opportunity exists. Offensive rebound % = SUM(offensive_rebound_opportunity_numerator) / SUM(offensive_rebound_opportunity)."
       - name: offensive_rebound_opportunity
+        data_type: double
         description: "Offensive rebound % input: offensive rebounds available while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: defensive_rebound_opportunity_numerator
+        data_type: double
         description: "Defensive rebound % input: defensive rebounds, set only where defensive_rebound_opportunity exists. Defensive rebound % = SUM(defensive_rebound_opportunity_numerator) / SUM(defensive_rebound_opportunity)."
       - name: defensive_rebound_opportunity
+        data_type: double
         description: "Defensive rebound % input: defensive rebounds available while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: rebound_opportunity_numerator
+        data_type: double
         description: "Rebound % input: rebounds, set only where rebound_opportunity exists. Rebound % = SUM(rebound_opportunity_numerator) / SUM(rebound_opportunity)."
       - name: rebound_opportunity
+        data_type: double
         description: "Rebound % input: rebounds available while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: steal_opportunity_numerator
+        data_type: double
         description: "Steal % input: steals, set only where steal_opportunity exists. Steal % = SUM(steal_opportunity_numerator) / SUM(steal_opportunity)."
       - name: steal_opportunity
+        data_type: double
         description: "Steal % input: opponent possessions while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: block_opportunity_numerator
+        data_type: double
         description: "Block % input: blocks, set only where block_opportunity exists. Block % = SUM(block_opportunity_numerator) / SUM(block_opportunity)."
       - name: block_opportunity
+        data_type: double
         description: "Block % input: opponent two-point attempts while the player was on the floor (on-court share × team counts). Null outside competitive games, before the metric's coverage season, where an input wasn't recorded, or where recorded minutes cover under 95% of the game."
       - name: player_possessions
+        data_type: double
         description: "{{ doc('nba__player_possessions') }} Null outside competitive games."
       - name: per_100_points
+        data_type: double
         description: "Per-100 input: points in games where player_possessions exists. Per 100 = 100 × SUM(per_100_points) / SUM(per_100_points_possessions)."
       - name: per_100_points_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where points was recorded."
       - name: per_100_rebounds_total
+        data_type: double
         description: "Per-100 input: rebounds total in games where player_possessions exists. Per 100 = 100 × SUM(per_100_rebounds_total) / SUM(per_100_rebounds_total_possessions)."
       - name: per_100_rebounds_total_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where rebounds total was recorded."
       - name: per_100_assists
+        data_type: double
         description: "Per-100 input: assists in games where player_possessions exists. Per 100 = 100 × SUM(per_100_assists) / SUM(per_100_assists_possessions)."
       - name: per_100_assists_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where assists was recorded."
       - name: per_100_steals
+        data_type: double
         description: "Per-100 input: steals in games where player_possessions exists. Per 100 = 100 × SUM(per_100_steals) / SUM(per_100_steals_possessions)."
       - name: per_100_steals_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where steals was recorded."
       - name: per_100_blocks
+        data_type: double
         description: "Per-100 input: blocks in games where player_possessions exists. Per 100 = 100 × SUM(per_100_blocks) / SUM(per_100_blocks_possessions)."
       - name: per_100_blocks_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where blocks was recorded."
       - name: per_100_turnovers
+        data_type: double
         description: "Per-100 input: turnovers in games where player_possessions exists. Per 100 = 100 × SUM(per_100_turnovers) / SUM(per_100_turnovers_possessions)."
       - name: per_100_turnovers_possessions
+        data_type: double
         description: "Per-100 input: player_possessions in games where turnovers was recorded."
       - name: formula_version
+        data_type: varchar
         description: "{{ doc('nba__formula_version') }}"
         tests:
           - not_null
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (person_id, game_id)
         additive: true
@@ -1197,38 +1464,50 @@ models:
               - action_number
     columns:
       - name: game_id
+        data_type: bigint
         description: "{{ doc('nba__game_id') }}"
         tests:
           - not_null
       - name: action_number
+        data_type: integer
         description: "{{ doc('nba__action_number') }}"
         tests:
           - not_null
       - name: person_id
+        data_type: bigint
         description: "{{ doc('nba__person_id') }}"
         tests:
           - not_null
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
       - name: opponent_team_id
+        data_type: bigint
         description: "{{ doc('nba__opponent_team_id') }}"
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
       - name: game_date
+        data_type: date
         description: "{{ doc('nba__game_date') }}"
       - name: period
+        data_type: integer
         description: "{{ doc('nba__period') }}"
       - name: clock_seconds_remaining
+        data_type: double
         description: "{{ doc('nba__clock_seconds_remaining') }}"
       - name: shot_type
+        data_type: varchar
         description: field_goal or free_throw.
         tests:
           - not_null
@@ -1236,41 +1515,54 @@ models:
               arguments:
                 values: ['field_goal', 'free_throw']
       - name: shot_value
+        data_type: integer
         description: "{{ doc('nba__shot_value') }}"
       - name: is_shot_made
+        data_type: boolean
         description: "{{ doc('nba__is_shot_made') }} False rather than null for the few attempts the feed leaves blank."
         tests:
           - not_null
       - name: points_scored
+        data_type: integer
         description: "{{ doc('nba__points_scored') }}"
         tests:
           - not_null
       - name: shot_zone
+        data_type: varchar
         description: "{{ doc('nba__shot_zone') }} Null for free throws and for field goals with no recorded distance."
         tests:
           - accepted_values:
               arguments:
                 values: ['Restricted Area', 'In The Paint (Non-RA)', 'Mid-Range', 'Corner 3', 'Above the Break 3', 'Heave']
       - name: shot_zone_order
+        data_type: integer
         description: "{{ doc('nba__shot_zone_order') }}"
       - name: shot_distance_ft
+        data_type: double
         description: "{{ doc('nba__shot_distance_ft') }}"
       - name: shot_x
+        data_type: integer
         description: "{{ doc('nba__shot_x') }}"
       - name: shot_y
+        data_type: integer
         description: "{{ doc('nba__shot_y') }}"
       - name: is_clutch
+        data_type: boolean
         description: "{{ doc('nba__is_clutch') }}"
         tests:
           - not_null
       - name: team_margin_before
+        data_type: integer
         description: "{{ doc('nba__team_margin_before') }}"
       - name: is_go_ahead
+        data_type: boolean
         description: A made field goal that took the player's team from tied or behind to ahead.
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (game_id, action_number)
         additive: true
@@ -1566,6 +1858,14 @@ models:
           - not_null
       - name: win_pct
         description: "{{ doc('nba__win_pct') }}"
+      - name: total_points_for
+        description: "{{ doc('nba__total_points_for') }} By team_id across every meeting, so rows add up; avg_points_for is this over games_played."
+        tests:
+          - not_null
+      - name: total_points_against
+        description: "{{ doc('nba__total_points_against') }} By team_id across every meeting."
+        tests:
+          - not_null
       - name: avg_points_for
         description: Average points scored by team_id in the matchup.
       - name: avg_points_against
@@ -1611,26 +1911,32 @@ models:
               - team_id
     columns:
       - name: game_id
+        data_type: bigint
         description: "{{ doc('nba__game_id') }}"
         tests:
           - not_null
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
         tests:
           - not_null
       - name: opponent_team_id
+        data_type: bigint
         description: "{{ doc('nba__opponent_team_id') }}"
         tests:
           - not_null
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
@@ -1638,121 +1944,176 @@ models:
               arguments:
                 values: ["Regular Season", "Play-in Tournament", "Playoffs", "NBA Cup Final"]
       - name: game_date
+        data_type: date
         description: "{{ doc('nba__game_date') }}"
       - name: is_home
+        data_type: boolean
         description: "{{ doc('nba__is_home') }}"
       - name: is_win
+        data_type: boolean
         description: "{{ doc('nba__is_win') }}"
       - name: overtime_periods
+        data_type: double
         description: Overtime periods played, from team_minutes; null where team minutes were not recorded.
       - name: team_minutes
+        data_type: double
         description: "{{ doc('nba__team_minutes') }}"
       - name: points
+        data_type: bigint
         description: "{{ doc('nba__points') }}"
         tests:
           - not_null
       - name: opp_points
+        data_type: bigint
         description: "{{ doc('nba__opp_points') }}"
         tests:
           - not_null
       - name: point_margin
+        data_type: bigint
         description: "{{ doc('nba__point_margin__team') }}"
       - name: field_goals_made
+        data_type: double
         description: "{{ doc('nba__field_goals_made') }} Team total."
       - name: field_goals_attempted
+        data_type: double
         description: "{{ doc('nba__field_goals_attempted') }} Team total."
       - name: three_pointers_made
+        data_type: double
         description: "{{ doc('nba__three_pointers_made') }} Team total."
       - name: three_pointers_attempted
+        data_type: double
         description: "{{ doc('nba__three_pointers_attempted') }} Team total."
       - name: free_throws_made
+        data_type: double
         description: "{{ doc('nba__free_throws_made') }} Team total."
       - name: free_throws_attempted
+        data_type: double
         description: "{{ doc('nba__free_throws_attempted') }} Team total."
       - name: rebounds_offensive
+        data_type: double
         description: "{{ doc('nba__rebounds_offensive') }} Team total."
       - name: rebounds_defensive
+        data_type: double
         description: "{{ doc('nba__rebounds_defensive') }} Team total."
       - name: rebounds_total
+        data_type: double
         description: "{{ doc('nba__rebounds_total') }} Team total."
       - name: assists
+        data_type: double
         description: "{{ doc('nba__assists') }} Team total."
       - name: steals
+        data_type: double
         description: "{{ doc('nba__steals') }} Team total."
       - name: blocks
+        data_type: double
         description: "{{ doc('nba__blocks') }} Team total."
       - name: turnovers
+        data_type: double
         description: "{{ doc('nba__turnovers') }} Team total."
       - name: fouls_personal
+        data_type: double
         description: "{{ doc('nba__fouls_personal') }} Team total."
       - name: opp_field_goals_made
+        data_type: double
         description: Opponent field goals made in the game.
       - name: opp_field_goals_attempted
+        data_type: double
         description: Opponent field goals attempted in the game.
       - name: opp_three_pointers_made
+        data_type: double
         description: Opponent three pointers made in the game.
       - name: opp_three_pointers_attempted
+        data_type: double
         description: Opponent three pointers attempted in the game.
       - name: opp_free_throws_made
+        data_type: double
         description: Opponent free throws made in the game.
       - name: opp_free_throws_attempted
+        data_type: double
         description: Opponent free throws attempted in the game.
       - name: opp_rebounds_offensive
+        data_type: double
         description: Opponent rebounds offensive in the game.
       - name: opp_rebounds_defensive
+        data_type: double
         description: Opponent rebounds defensive in the game.
       - name: opp_rebounds_total
+        data_type: double
         description: Opponent rebounds total in the game.
       - name: opp_assists
+        data_type: double
         description: Opponent assists in the game.
       - name: opp_steals
+        data_type: double
         description: Opponent steals in the game.
       - name: opp_blocks
+        data_type: double
         description: Opponent blocks in the game.
       - name: opp_turnovers
+        data_type: double
         description: Opponent turnovers in the game.
       - name: opp_fouls_personal
+        data_type: double
         description: Opponent fouls personal in the game.
       - name: possessions
+        data_type: double
         description: "{{ doc('nba__possessions') }}"
       - name: pace
+        data_type: double
         description: "{{ doc('nba__pace') }}"
       - name: offensive_rating
+        data_type: double
         description: "{{ doc('nba__offensive_rating') }} Null before 1973-74."
       - name: defensive_rating
+        data_type: double
         description: "{{ doc('nba__defensive_rating') }} Null before 1973-74."
       - name: net_rating
+        data_type: double
         description: "{{ doc('nba__net_rating') }}"
       - name: effective_field_goal_pct
+        data_type: double
         description: "{{ doc('nba__effective_field_goal_pct') }}"
       - name: turnover_pct
+        data_type: double
         description: "{{ doc('nba__turnover_pct') }}"
       - name: offensive_rebound_pct
+        data_type: double
         description: "{{ doc('nba__offensive_rebound_pct') }}"
       - name: free_throw_rate
+        data_type: double
         description: "{{ doc('nba__free_throw_rate') }}"
       - name: opp_effective_field_goal_pct
+        data_type: double
         description: "{{ doc('nba__opp_effective_field_goal_pct') }}"
       - name: opp_turnover_pct
+        data_type: double
         description: "{{ doc('nba__opp_turnover_pct') }}"
       - name: defensive_rebound_pct
+        data_type: double
         description: "{{ doc('nba__defensive_rebound_pct') }}"
       - name: opp_free_throw_rate
+        data_type: double
         description: "{{ doc('nba__opp_free_throw_rate') }}"
       - name: rebound_pct
+        data_type: double
         description: "{{ doc('nba__rebound_pct') }} Team rebounds over team plus opponent rebounds."
       - name: three_point_attempt_rate
+        data_type: double
         description: "{{ doc('nba__three_point_attempt_rate') }}"
       - name: three_par_field_goals_attempted
+        data_type: double
         description: >
           Field goal attempts from 1979-80 on (null before the three-point line),
           the additive denominator for three-point attempt rate: SUM(three_pointers_attempted)
           / SUM(three_par_field_goals_attempted) is null over seasons without the line, not 0.
       - name: assist_pct
+        data_type: double
         description: "{{ doc('nba__assist_pct__team') }}"
       - name: true_shooting_pct
+        data_type: double
         description: "{{ doc('nba__true_shooting_pct') }}"
       - name: counts_source
+        data_type: varchar
         description: "{{ doc('nba__counts_source') }}"
         tests:
           - not_null
@@ -1760,15 +2121,19 @@ models:
               arguments:
                 values: ["team_box", "player_sum", "none"]
       - name: has_full_box
+        data_type: boolean
         description: "{{ doc('nba__has_full_box') }}"
         tests:
           - not_null
       - name: formula_version
+        data_type: varchar
         description: "{{ doc('nba__formula_version') }}"
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (game_id, team_id)
         additive: true
@@ -1798,14 +2163,17 @@ models:
               - game_type
     columns:
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
@@ -1813,73 +2181,106 @@ models:
               arguments:
                 values: ["Regular Season", "Play-in Tournament", "Playoffs", "NBA Cup Final"]
       - name: team_games
+        data_type: bigint
         description: Team games played (two per game).
         tests:
           - not_null
       - name: team_games_with_counts
+        data_type: bigint
         description: Team games with box counts; the sample for the shooting rates.
       - name: team_games_with_full_box
+        data_type: bigint
         description: Team games from 1973-74 with a full box on both sides; the sample for possessions, ratings, pace, turnover and rebound rates.
       - name: lg_points
+        data_type: hugeint
         description: League total points; null unless every team game recorded it.
       - name: lg_field_goals_made
+        data_type: double
         description: League total field goals made; null unless every team game recorded it.
       - name: lg_field_goals_attempted
+        data_type: double
         description: League total field goals attempted; null unless every team game recorded it.
       - name: lg_three_pointers_made
+        data_type: double
         description: League total three pointers made; null unless every team game recorded it.
       - name: lg_three_pointers_attempted
+        data_type: double
         description: League total three pointers attempted; null unless every team game recorded it.
       - name: lg_free_throws_made
+        data_type: double
         description: League total free throws made; null unless every team game recorded it.
       - name: lg_free_throws_attempted
+        data_type: double
         description: League total free throws attempted; null unless every team game recorded it.
       - name: lg_rebounds_offensive
+        data_type: double
         description: League total rebounds offensive; null unless every team game recorded it.
       - name: lg_rebounds_defensive
+        data_type: double
         description: League total rebounds defensive; null unless every team game recorded it.
       - name: lg_rebounds_total
+        data_type: double
         description: League total rebounds total; null unless every team game recorded it.
       - name: lg_assists
+        data_type: double
         description: League total assists; null unless every team game recorded it.
       - name: lg_steals
+        data_type: double
         description: League total steals; null unless every team game recorded it.
       - name: lg_blocks
+        data_type: double
         description: League total blocks; null unless every team game recorded it.
       - name: lg_turnovers
+        data_type: double
         description: League total turnovers; null unless every team game recorded it.
       - name: lg_fouls_personal
+        data_type: double
         description: League total fouls personal; null unless every team game recorded it.
       - name: lg_team_minutes
+        data_type: double
         description: League total team minutes; null unless every team game recorded it.
       - name: lg_possessions
+        data_type: double
         description: League possessions, estimated from the season's summed counts; null unless every team game had a full box.
       - name: lg_points_per_game
+        data_type: double
         description: Points per team game, over every team game.
       - name: lg_pace
+        data_type: double
         description: League pace (possessions per 48 minutes) over team_games_with_full_box.
       - name: lg_points_per_possession
+        data_type: double
         description: League points per possession over team_games_with_full_box.
       - name: lg_offensive_rating
+        data_type: double
         description: League points per 100 possessions over team_games_with_full_box; also the league defensive rating.
       - name: lg_true_shooting_pct
+        data_type: double
         description: League true shooting percentage over team_games_with_counts.
       - name: lg_effective_field_goal_pct
+        data_type: double
         description: League effective field goal percentage over team_games_with_counts.
       - name: lg_three_point_attempt_rate
+        data_type: double
         description: League 3PA / FGA over team_games_with_counts; null before 1979-80.
       - name: lg_free_throw_rate
+        data_type: double
         description: League FT / FGA over team_games_with_counts.
       - name: lg_turnover_pct
+        data_type: double
         description: League turnovers per play over team_games_with_full_box.
       - name: lg_offensive_rebound_pct
+        data_type: double
         description: League offensive rebound share over team_games_with_full_box.
       - name: formula_version
+        data_type: varchar
         description: "{{ doc('nba__formula_version') }}"
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (season_start_year, game_type)
         additive: false
@@ -2300,41 +2701,52 @@ models:
       {{ doc('nba__upstream_gap_2024_25') }}
     columns:
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
           - unique
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: season_first_game_date
+        data_type: date
         description: Date of the season's first game of any type.
         tests:
           - not_null
       - name: season_last_game_date
+        data_type: date
         description: Date of the season's latest game of any type in the data.
         tests:
           - not_null
       - name: regular_season_games
+        data_type: bigint
         description: Regular Season games in the game records for the season.
         tests:
           - not_null
       - name: playoff_games
+        data_type: bigint
         description: Playoff games in the game records for the season.
         tests:
           - not_null
       - name: teams
+        data_type: bigint
         description: Teams with Regular Season team box scores that season.
       - name: min_team_regular_season_games
+        data_type: bigint
         description: Fewest Regular Season games any team played; differs from max_team_regular_season_games in shortened or incomplete seasons.
       - name: max_team_regular_season_games
+        data_type: bigint
         description: Most Regular Season games any team played.
       - name: is_current
+        data_type: boolean
         description: True for the latest season in the data (usually in progress).
         tests:
           - not_null
       - name: coverage_tier
+        data_type: varchar
         description: incomplete_schedule (before 1954-55, games against defunct franchises missing), in_progress (the latest season) or complete.
         tests:
           - not_null
@@ -2342,11 +2754,14 @@ models:
               arguments:
                 values: ["incomplete_schedule", "in_progress", "complete"]
       - name: is_in_coverage
+        data_type: boolean
         description: True from 1954-55 (dbt var nba_first_complete_season), the seasons careers, Cube and nao's defaults include.
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per season_start_year
         purpose: One place to say which seasons are complete, current or out of coverage.
@@ -2363,29 +2778,36 @@ models:
       scopes; play-in and Cup final games count toward neither).
     columns:
       - name: game_type_code
+        data_type: integer
         description: The type digit in the game id (00TYYNNNNN).
         tests:
           - not_null
           - unique
       - name: game_type
+        data_type: varchar
         description: "{{ doc('nba__game_type') }}"
         tests:
           - not_null
           - unique
       - name: is_competitive
+        data_type: boolean
         description: "{{ doc('nba__is_competitive') }}"
         tests:
           - not_null
       - name: is_career
+        data_type: boolean
         description: True for Regular Season and Playoffs, the two career scopes, which can be added together.
         tests:
           - not_null
       - name: counts_toward_standings
+        data_type: boolean
         description: True only for Regular Season games (NBA Cup group and knockout games are Regular Season; the Cup final is not).
         tests:
           - not_null
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per game_type
         purpose: One definition of which game types count, for competitive and career scopes.
@@ -2404,6 +2826,7 @@ models:
               - season_start_year
     columns:
       - name: team_id
+        data_type: bigint
         description: "{{ doc('nba__team_id') }}"
         tests:
           - not_null
@@ -2412,29 +2835,37 @@ models:
                 to: ref('nba_team_dim')
                 field: team_id
       - name: season_start_year
+        data_type: bigint
         description: "{{ doc('nba__season_start_year') }}"
         tests:
           - not_null
       - name: season_label
+        data_type: varchar
         description: "{{ doc('nba__season_label') }}"
         tests:
           - not_null
       - name: team_city
+        data_type: varchar
         description: The team's city that season.
         tests:
           - not_null
       - name: team_name
+        data_type: varchar
         description: "{{ doc('nba__team_name') }}"
         tests:
           - not_null
       - name: team_full_name
+        data_type: varchar
         description: City and name that season (e.g. "Seattle SuperSonics" for 2007-08).
         tests:
           - not_null
       - name: team_abbrev
+        data_type: varchar
         description: "{{ doc('nba__team_abbrev') }} Null where no franchise era covers the season."
 
     config:
+      contract:
+        enforced: true
       meta:
         grain: one row per (team_id, season_start_year)
         purpose: Name a team the way it was known that season.

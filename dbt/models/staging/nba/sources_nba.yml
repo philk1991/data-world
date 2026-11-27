@@ -9,6 +9,15 @@ sources:
     tables:
       - name: raw_nba_games
         description: Raw game-level records (one row per game) from the Kaggle NBA dataset, 1946–present.
+        # Ingestion health: the nba_daily schedule full-replaces every raw_nba table
+        # at 04:00, stamping one ingested_at per load. Check with `task dbt:freshness`.
+        # Whether the upstream snapshot itself keeps up with the schedule is
+        # assert_nba_latest_game_is_recent.
+        config:
+          loaded_at_field: ingested_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 7, period: day}
       - name: raw_nba_player_statistics
         description: Raw traditional player box scores. One row per player per game.
       - name: raw_nba_team_statistics

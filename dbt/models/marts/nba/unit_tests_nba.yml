@@ -820,3 +820,274 @@ unit_tests:
         - {action_number: 5, shot_type: field_goal, shot_zone: Mid-Range, shot_zone_order: 3, is_shot_made: true, points_scored: 2, is_go_ahead: false}
         - {action_number: 6, shot_type: field_goal, shot_zone: Heave, shot_zone_order: 6, is_shot_made: false, points_scored: 0, is_go_ahead: false}
         - {action_number: 7, shot_type: free_throw, shot_zone: null, shot_zone_order: null, is_shot_made: false, points_scored: 0, is_go_ahead: false}
+
+  - name: int_nba_player_games_counts_double_digit_categories
+    model: int_nba_player_games
+    description: >
+      Pins the double-double rule: exactly 10 counts, any two of points,
+      rebounds, assists, steals and blocks make a double-double and three a
+      triple-double (steals and blocks count like the others), and a stat that
+      was never recorded (null in a 1960 box) is not a zero that blocks or
+      makes one.
+    given:
+      - input: ref('stg_nba_games')
+        rows:
+          - {game_id: 1, home_team_id: 10, away_team_id: 20}
+          - {game_id: 2, home_team_id: 30, away_team_id: 40}
+      - input: ref('stg_nba_player_statistics')
+        rows:
+          # exactly 10 and 10
+          - {game_id: 1, person_id: 1, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 30, points: 10, rebounds_total: 10, assists: 2, steals: 1, blocks: 0}
+          # 9 points: rebounds and assists alone make the double-double
+          - {game_id: 1, person_id: 2, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 30, points: 9, rebounds_total: 10, assists: 10, steals: 0, blocks: 0}
+          # points, assists and steals: a triple-double
+          - {game_id: 1, person_id: 3, player_team_id: 20, is_home: false, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 30, points: 10, rebounds_total: 3, assists: 10, steals: 10, blocks: 0}
+          # points and blocks
+          - {game_id: 1, person_id: 4, player_team_id: 20, is_home: false, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 30, points: 12, rebounds_total: 9, assists: 9, steals: 9, blocks: 10}
+          # 9s everywhere: nothing
+          - {game_id: 1, person_id: 5, player_team_id: 20, is_home: false, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 30, points: 9, rebounds_total: 9, assists: 9, steals: 9, blocks: 9}
+          # 1960: assists, steals and blocks unrecorded; points and rebounds still make one
+          - {game_id: 2, person_id: 6, player_team_id: 30, is_home: true, game_date: 1960-11-01, season_start_year: 1960, game_type: Regular Season,
+             minutes_played: 0, points: 20, rebounds_total: 15, assists: null, steals: null, blocks: null}
+          # 1960: only points recorded in double figures
+          - {game_id: 2, person_id: 7, player_team_id: 40, is_home: false, game_date: 1960-11-01, season_start_year: 1960, game_type: Regular Season,
+             minutes_played: 0, points: 20, rebounds_total: null, assists: null, steals: null, blocks: null}
+      - input: ref('int_nba_play_events')
+        rows: []
+    expect:
+      rows:
+        - {game_id: 1, person_id: 1, is_double_double: true, is_triple_double: false}
+        - {game_id: 1, person_id: 2, is_double_double: true, is_triple_double: false}
+        - {game_id: 1, person_id: 3, is_double_double: true, is_triple_double: true}
+        - {game_id: 1, person_id: 4, is_double_double: true, is_triple_double: false}
+        - {game_id: 1, person_id: 5, is_double_double: false, is_triple_double: false}
+        - {game_id: 2, person_id: 6, is_double_double: true, is_triple_double: false}
+        - {game_id: 2, person_id: 7, is_double_double: false, is_triple_double: false}
+
+  - name: int_nba_player_games_counts_appearances_without_minutes
+    model: int_nba_player_games
+    description: >
+      Pins the games-played rule beyond the play-by-play case: with 0 minutes,
+      a non-zero foul or plus-minus alone makes it a game; any minutes over 0
+      make it a game even with an all-zero line; and before 1996-97, with no
+      play-by-play to check, a 0-minute all-zero line is a DNP. A game where
+      every player shows 0 minutes keeps its players but nulls the minutes.
+    given:
+      - input: ref('stg_nba_games')
+        rows:
+          - {game_id: 1, home_team_id: 10, away_team_id: 20}
+          - {game_id: 2, home_team_id: 30, away_team_id: 40}
+      - input: ref('stg_nba_player_statistics')
+        rows:
+          - {game_id: 1, person_id: 1, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 36, points: 20}
+          # 0 minutes, one foul
+          - {game_id: 1, person_id: 2, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 0, points: 0, rebounds_total: 0, assists: 0, fouls_personal: 1, plus_minus_points: 0}
+          # 0 minutes, plus-minus -2
+          - {game_id: 1, person_id: 3, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 0, points: 0, rebounds_total: 0, assists: 0, fouls_personal: 0, plus_minus_points: -2}
+          # under a minute, all-zero line
+          - {game_id: 1, person_id: 4, player_team_id: 10, is_home: true, game_date: 2021-11-01, season_start_year: 2021, game_type: Regular Season,
+             minutes_played: 0.25, points: 0, rebounds_total: 0, assists: 0, fouls_personal: 0, plus_minus_points: 0}
+          # 1980: everyone's minutes are 0; a scorer played, the all-zero line is a DNP
+          - {game_id: 2, person_id: 5, player_team_id: 30, is_home: true, game_date: 1980-11-01, season_start_year: 1980, game_type: Regular Season,
+             minutes_played: 0, points: 8, rebounds_total: 2, assists: 1, fouls_personal: 3}
+          - {game_id: 2, person_id: 6, player_team_id: 30, is_home: true, game_date: 1980-11-01, season_start_year: 1980, game_type: Regular Season,
+             minutes_played: 0, points: 0, rebounds_total: 0, assists: 0, fouls_personal: 0, plus_minus_points: null}
+      - input: ref('int_nba_play_events')
+        rows: []
+    expect:
+      rows:
+        - {game_id: 1, person_id: 1, minutes_played: 36}
+        - {game_id: 1, person_id: 2, minutes_played: 0}
+        - {game_id: 1, person_id: 3, minutes_played: 0}
+        - {game_id: 1, person_id: 4, minutes_played: 0.25}
+        - {game_id: 2, person_id: 5, minutes_played: null}
+
+  - name: nba_team_form_windows_use_prior_games_only
+    model: nba_team_form
+    description: >
+      Pins the form windows: each game's form uses only earlier games of the
+      same season and game type (the first game has none, and game 12's own
+      0-200 loss never counts), and last-10 drops the 11th game back while
+      season-to-date keeps it. Game 1's +27,720 margin divides evenly by every
+      window size so the averages are exact.
+    given:
+      - input: ref('int_nba_team_games')
+        rows:
+          - {team_id: 1, game_id: 1, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-01, points: 27820, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 2, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-02, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 3, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-03, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 4, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-04, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 5, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-05, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 6, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-06, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 7, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-07, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 8, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-08, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 9, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-09, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 10, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-10, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 11, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-11, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 12, season_start_year: 2000, game_type: Regular Season, game_date: 2000-11-12, points: 0, opp_points: 200, possessions: 100, team_minutes: 240, has_full_box: true}
+    expect:
+      rows:
+        - {game_id: 1, last_10_games: 0, last_10_net_rating: null, season_to_date_games: 0, season_to_date_net_rating: null}
+        - {game_id: 2, last_10_games: 1, last_10_net_rating: 27720, season_to_date_games: 1, season_to_date_net_rating: 27720}
+        - {game_id: 3, last_10_games: 2, last_10_net_rating: 13860, season_to_date_games: 2, season_to_date_net_rating: 13860}
+        - {game_id: 4, last_10_games: 3, last_10_net_rating: 9240, season_to_date_games: 3, season_to_date_net_rating: 9240}
+        - {game_id: 5, last_10_games: 4, last_10_net_rating: 6930, season_to_date_games: 4, season_to_date_net_rating: 6930}
+        - {game_id: 6, last_10_games: 5, last_10_net_rating: 5544, season_to_date_games: 5, season_to_date_net_rating: 5544}
+        - {game_id: 7, last_10_games: 6, last_10_net_rating: 4620, season_to_date_games: 6, season_to_date_net_rating: 4620}
+        - {game_id: 8, last_10_games: 7, last_10_net_rating: 3960, season_to_date_games: 7, season_to_date_net_rating: 3960}
+        - {game_id: 9, last_10_games: 8, last_10_net_rating: 3465, season_to_date_games: 8, season_to_date_net_rating: 3465}
+        - {game_id: 10, last_10_games: 9, last_10_net_rating: 3080, season_to_date_games: 9, season_to_date_net_rating: 3080}
+        - {game_id: 11, last_10_games: 10, last_10_net_rating: 2772, season_to_date_games: 10, season_to_date_net_rating: 2772}
+        # game 1 has left the last-10 window
+        - {game_id: 12, last_10_games: 10, last_10_net_rating: 0, season_to_date_games: 11, season_to_date_net_rating: 2520}
+
+  - name: nba_team_form_separates_scopes_and_league_dates
+    model: nba_team_form
+    description: >
+      Pins the form scopes: playoff form starts from zero rather than carrying
+      the regular season over, a game without a full box is skipped by the
+      team's windows and the league's totals, league-to-date uses only earlier
+      dates (never the same day), and seasons before 1973-74 are left out.
+    given:
+      - input: ref('int_nba_team_games')
+        rows:
+          - {team_id: 1, game_id: 1, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-01, points: 110, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 2, game_id: 1, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-01, points: 100, opp_points: 110, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 2, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-02, points: 90, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 2, game_id: 2, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-02, points: 100, opp_points: 90, possessions: 100, team_minutes: 240, has_full_box: true}
+          # no full box: skipped
+          - {team_id: 1, game_id: 3, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-03, points: 150, opp_points: 50, possessions: 100, team_minutes: 240, has_full_box: false}
+          - {team_id: 2, game_id: 3, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-03, points: 50, opp_points: 150, possessions: 100, team_minutes: 240, has_full_box: false}
+          - {team_id: 3, game_id: 4, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-03, points: 110, opp_points: 90, possessions: 50, team_minutes: 270, has_full_box: true}
+          - {team_id: 4, game_id: 4, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-03, points: 90, opp_points: 110, possessions: 50, team_minutes: 270, has_full_box: true}
+          - {team_id: 1, game_id: 5, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-04, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 2, game_id: 5, season_start_year: 1990, game_type: Regular Season, game_date: 1990-11-04, points: 100, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 1, game_id: 6, season_start_year: 1990, game_type: Playoffs, game_date: 1991-04-20, points: 100, opp_points: 90, possessions: 100, team_minutes: 240, has_full_box: true}
+          - {team_id: 2, game_id: 6, season_start_year: 1990, game_type: Playoffs, game_date: 1991-04-20, points: 90, opp_points: 100, possessions: 100, team_minutes: 240, has_full_box: true}
+          # before possessions coverage: not output
+          - {team_id: 1, game_id: 7, season_start_year: 1972, game_type: Regular Season, game_date: 1972-11-01, points: 100, opp_points: 90, possessions: 100, team_minutes: 240, has_full_box: true}
+    expect:
+      rows:
+        - {team_id: 1, game_id: 1, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: null, league_to_date_pace: null}
+        - {team_id: 2, game_id: 1, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: null, league_to_date_pace: null}
+        - {team_id: 1, game_id: 2, season_to_date_games: 1, season_to_date_net_rating: 10, league_to_date_offensive_rating: 105, league_to_date_pace: 100}
+        - {team_id: 2, game_id: 2, season_to_date_games: 1, season_to_date_net_rating: -10, league_to_date_offensive_rating: 105, league_to_date_pace: 100}
+        - {team_id: 1, game_id: 3, season_to_date_games: 2, season_to_date_net_rating: 0, league_to_date_offensive_rating: 100, league_to_date_pace: 100}
+        - {team_id: 2, game_id: 3, season_to_date_games: 2, season_to_date_net_rating: 0, league_to_date_offensive_rating: 100, league_to_date_pace: 100}
+        - {team_id: 3, game_id: 4, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: 100, league_to_date_pace: 100}
+        - {team_id: 4, game_id: 4, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: 100, league_to_date_pace: 100}
+        # game 3 skipped; league adds game 4 (points 200 on 100 possessions, 540 minutes)
+        - {team_id: 1, game_id: 5, season_to_date_games: 2, season_to_date_net_rating: 0, league_to_date_offensive_rating: 120, league_to_date_pace: 80}
+        - {team_id: 2, game_id: 5, season_to_date_games: 2, season_to_date_net_rating: 0, league_to_date_offensive_rating: 120, league_to_date_pace: 80}
+        - {team_id: 1, game_id: 6, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: null, league_to_date_pace: null}
+        - {team_id: 2, game_id: 6, season_to_date_games: 0, season_to_date_net_rating: null, league_to_date_offensive_rating: null, league_to_date_pace: null}
+
+  - name: stg_nba_player_statistics_parses_minutes
+    model: stg_nba_player_statistics
+    description: >
+      Pins nba_minutes: a team box whose fractions are all below .60 and whose
+      mm.ss reading sums to a full game is read as mm.ss (47.30 = 47.5); the
+      same fractions summing past a full game are decimal (47.5 = 47.5); a
+      fraction of .60 or more is always decimal; blank or non-numeric minutes
+      stay null.
+    given:
+      - input: source('raw_nba', 'raw_nba_player_statistics')
+        format: sql
+        rows: |
+          -- every raw column, typed; the rows below fill in what each case needs
+          SELECT NULL::VARCHAR AS firstName, NULL::VARCHAR AS lastName, NULL::BIGINT AS personId, NULL::BIGINT AS gameId,
+                 NULL::TIMESTAMP AS gameDateTimeEst, NULL::VARCHAR AS playerteamCity, NULL::VARCHAR AS playerteamName, NULL::VARCHAR AS opponentteamCity,
+                 NULL::VARCHAR AS opponentteamName, NULL::VARCHAR AS gameType, NULL::VARCHAR AS gameLabel, NULL::VARCHAR AS gameSubLabel,
+                 NULL::VARCHAR AS seriesGameNumber, NULL::BIGINT AS win, NULL::BIGINT AS home, NULL::VARCHAR AS numMinutes,
+                 NULL::DOUBLE AS points, NULL::DOUBLE AS assists, NULL::DOUBLE AS blocks, NULL::DOUBLE AS steals,
+                 NULL::DOUBLE AS fieldGoalsAttempted, NULL::DOUBLE AS fieldGoalsMade, NULL::DOUBLE AS fieldGoalsPercentage, NULL::DOUBLE AS threePointersAttempted,
+                 NULL::DOUBLE AS threePointersMade, NULL::DOUBLE AS threePointersPercentage, NULL::DOUBLE AS freeThrowsAttempted, NULL::DOUBLE AS freeThrowsMade,
+                 NULL::DOUBLE AS freeThrowsPercentage, NULL::DOUBLE AS reboundsDefensive, NULL::DOUBLE AS reboundsOffensive, NULL::DOUBLE AS reboundsTotal,
+                 NULL::DOUBLE AS foulsPersonal, NULL::DOUBLE AS turnovers, NULL::DOUBLE AS plusMinusPoints, NULL::BIGINT AS playerteamId,
+                 NULL::BIGINT AS opponentteamId, NULL::VARCHAR AS comment, NULL::VARCHAR AS startingPosition, NULL::TIMESTAMP AS gameDate,
+                 NULL::TIMESTAMPTZ AS ingested_at
+          WHERE FALSE
+          -- game 1 home: mm.ss, 48 + 48 + 48 + 47.5 + 48.5 = 240
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 1 AS personId, 1 AS home, '48.00' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 2 AS personId, 1 AS home, '48.00' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 3 AS personId, 1 AS home, '48.00' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 4 AS personId, 1 AS home, '47.30' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 5 AS personId, 1 AS home, '48.30' AS numMinutes
+          -- game 1 away: decimal; read as mm.ss these would sum to 240.67
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 6 AS personId, 0 AS home, '48' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 7 AS personId, 0 AS home, '48' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 8 AS personId, 0 AS home, '48' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 9 AS personId, 0 AS home, '47.5' AS numMinutes
+          UNION ALL BY NAME SELECT 22000001 AS gameId, 10 AS personId, 0 AS home, '48.5' AS numMinutes
+          -- game 2 home: a .75 fraction can't be seconds
+          UNION ALL BY NAME SELECT 22000002 AS gameId, 11 AS personId, 1 AS home, '120.75' AS numMinutes
+          UNION ALL BY NAME SELECT 22000002 AS gameId, 12 AS personId, 1 AS home, '119.25' AS numMinutes
+          UNION ALL BY NAME SELECT 22000002 AS gameId, 13 AS personId, 1 AS home, NULL AS numMinutes
+          UNION ALL BY NAME SELECT 22000002 AS gameId, 14 AS personId, 1 AS home, '' AS numMinutes
+    expect:
+      rows:
+        - {person_id: 1, minutes_played: 48.0}
+        - {person_id: 2, minutes_played: 48.0}
+        - {person_id: 3, minutes_played: 48.0}
+        - {person_id: 4, minutes_played: 47.5}
+        - {person_id: 5, minutes_played: 48.5}
+        - {person_id: 6, minutes_played: 48.0}
+        - {person_id: 7, minutes_played: 48.0}
+        - {person_id: 8, minutes_played: 48.0}
+        - {person_id: 9, minutes_played: 47.5}
+        - {person_id: 10, minutes_played: 48.5}
+        - {person_id: 11, minutes_played: 120.75}
+        - {person_id: 12, minutes_played: 119.25}
+        - {person_id: 13, minutes_played: null}
+        - {person_id: 14, minutes_played: null}
+
+  - name: stg_nba_player_statistics_nulls_unrecorded_stats
+    model: stg_nba_player_statistics
+    description: >
+      Pins null_if_unrecorded: a stat that is 0 for every player in a game was
+      not recorded and becomes null, while a 0 next to another player's
+      non-zero value is a real 0; three-pointers made use attempts as the
+      signal, so a game with attempts but no makes keeps its zeros; and a row
+      with makes but 0 attempts nulls the attempts and the percentage, not the
+      makes.
+    given:
+      - input: source('raw_nba', 'raw_nba_player_statistics')
+        format: sql
+        rows: |
+          -- every raw column, typed; the rows below fill in what each case needs
+          SELECT NULL::VARCHAR AS firstName, NULL::VARCHAR AS lastName, NULL::BIGINT AS personId, NULL::BIGINT AS gameId,
+                 NULL::TIMESTAMP AS gameDateTimeEst, NULL::VARCHAR AS playerteamCity, NULL::VARCHAR AS playerteamName, NULL::VARCHAR AS opponentteamCity,
+                 NULL::VARCHAR AS opponentteamName, NULL::VARCHAR AS gameType, NULL::VARCHAR AS gameLabel, NULL::VARCHAR AS gameSubLabel,
+                 NULL::VARCHAR AS seriesGameNumber, NULL::BIGINT AS win, NULL::BIGINT AS home, NULL::VARCHAR AS numMinutes,
+                 NULL::DOUBLE AS points, NULL::DOUBLE AS assists, NULL::DOUBLE AS blocks, NULL::DOUBLE AS steals,
+                 NULL::DOUBLE AS fieldGoalsAttempted, NULL::DOUBLE AS fieldGoalsMade, NULL::DOUBLE AS fieldGoalsPercentage, NULL::DOUBLE AS threePointersAttempted,
+                 NULL::DOUBLE AS threePointersMade, NULL::DOUBLE AS threePointersPercentage, NULL::DOUBLE AS freeThrowsAttempted, NULL::DOUBLE AS freeThrowsMade,
+                 NULL::DOUBLE AS freeThrowsPercentage, NULL::DOUBLE AS reboundsDefensive, NULL::DOUBLE AS reboundsOffensive, NULL::DOUBLE AS reboundsTotal,
+                 NULL::DOUBLE AS foulsPersonal, NULL::DOUBLE AS turnovers, NULL::DOUBLE AS plusMinusPoints, NULL::BIGINT AS playerteamId,
+                 NULL::BIGINT AS opponentteamId, NULL::VARCHAR AS comment, NULL::VARCHAR AS startingPosition, NULL::TIMESTAMP AS gameDate,
+                 NULL::TIMESTAMPTZ AS ingested_at
+          WHERE FALSE
+          -- 1965: steals and threes not tracked; one player's attempts missing
+          UNION ALL BY NAME SELECT 26500001 AS gameId, 1 AS personId, 1 AS home, 0 AS steals, 0 AS blocks, 0 AS threePointersMade, 0 AS threePointersAttempted, 3 AS fieldGoalsMade, 0 AS fieldGoalsAttempted, 0 AS fieldGoalsPercentage
+          UNION ALL BY NAME SELECT 26500001 AS gameId, 2 AS personId, 0 AS home, 0 AS steals, 2 AS blocks, 0 AS threePointersMade, 0 AS threePointersAttempted, 4 AS fieldGoalsMade, 10 AS fieldGoalsAttempted, 0.4 AS fieldGoalsPercentage
+          -- 2000: threes attempted, none made
+          UNION ALL BY NAME SELECT 20000001 AS gameId, 3 AS personId, 1 AS home, 1 AS steals, 0 AS blocks, 0 AS threePointersMade, 5 AS threePointersAttempted, 5 AS fieldGoalsMade, 10 AS fieldGoalsAttempted, 0.5 AS fieldGoalsPercentage
+          UNION ALL BY NAME SELECT 20000001 AS gameId, 4 AS personId, 0 AS home, 0 AS steals, 0 AS blocks, 0 AS threePointersMade, 0 AS threePointersAttempted, 2 AS fieldGoalsMade, 4 AS fieldGoalsAttempted, 0.5 AS fieldGoalsPercentage
+    expect:
+      rows:
+        - {person_id: 1, steals: null, blocks: 0, three_pointers_made: null, three_pointers_attempted: null,
+           field_goals_made: 3, field_goals_attempted: null, field_goals_percentage: null}
+        - {person_id: 2, steals: null, blocks: 2, three_pointers_made: null, three_pointers_attempted: null,
+           field_goals_made: 4, field_goals_attempted: 10, field_goals_percentage: 0.4}
+        - {person_id: 3, steals: 1, blocks: null, three_pointers_made: 0, three_pointers_attempted: 5,
+           field_goals_made: 5, field_goals_attempted: 10, field_goals_percentage: 0.5}
+        - {person_id: 4, steals: 0, blocks: null, three_pointers_made: 0, three_pointers_attempted: 0,
+           field_goals_made: 2, field_goals_attempted: 4, field_goals_percentage: 0.5}

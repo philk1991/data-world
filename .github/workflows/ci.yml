@@ -1,0 +1,34 @@
+# Static checks on every push and pull request: `task ci:static`. They need no
+# lake, Postgres or Cube (dbt parse doesn't connect), so they run here. Checks
+# that need the built lake and a running Cube are `task ci:lake`, run locally;
+# the daily nba_pipeline in Dagster runs the golden questions on the marts and
+# through Cube.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install the checkers
+        # Only what ci:static runs, pinned as in requirements.txt (the full file
+        # brings Dagster and nao, which the checks don't need).
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet dbt-oss==2.0.8 sqlfluff==4.4.0 pyyaml python-dotenv==1.2.4
+      - name: Install dbt packages
+        run: cd dbt && ../.venv/bin/dbt deps
+      - name: Static checks
+        run: task ci:static

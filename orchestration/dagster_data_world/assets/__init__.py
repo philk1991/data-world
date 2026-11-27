@@ -11,6 +11,11 @@ from dagster_data_world.assets.statsbomb import (
 )
 from dagster_data_world.assets.nba import nba_assets
 from dagster_data_world.assets.dbt_assets import all_dbt_assets, dbt_project
+from dagster_data_world.assets.nba_downstream import (
+    nao_nba_context,
+    nba_metrics_field_guide,
+    cube_answers_golden_questions,
+)
 
 __all__ = [
     "raw_spotify_top_artists",
@@ -23,4 +28,7 @@ __all__ = [
     "nba_assets",
     "all_dbt_assets",
     "dbt_project",
+    "nao_nba_context",
+    "nba_metrics_field_guide",
+    "cube_answers_golden_questions",
 ]

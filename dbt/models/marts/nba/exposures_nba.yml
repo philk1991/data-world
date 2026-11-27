@@ -1,0 +1,98 @@
+version: 2
+
+# What reads the NBA marts outside dbt, so `dbt ls -s +exposure:<name>` shows
+# what a change could break. Cube's list follows the `sql_table`/`sql` of the
+# cubes in cube/model/cubes/; nao syncs every NBA mart (include
+# lake.marts.nba_* in nao/nao_config.yaml); the field guide's list is the
+# tables docs/nba-metrics-field-guide/refresh_data.py profiles and samples.
+
+exposures:
+  - name: cube_nba_views
+    label: Cube NBA views
+    type: application
+    maturity: high
+    url: http://localhost:4000
+    description: >
+      The published NBA interface of the Cube semantic layer
+      (cube/model/views/nba.yml: player_game, player_season, player_career,
+      team_game, team_season, league_season, game, player, shot). Rates divide
+      sums of the marts' additive components (ADR 0002). Cube's MCP server
+      answers Claude and nao through these views. Checked by task cube:golden
+      and task cube:reconcile.
+    owner:
+      name: philk1991
+    depends_on:
+      - ref('nba_game_results')
+      - ref('nba_league_season_baselines')
+      - ref('nba_player_game_stats')
+      - ref('nba_player_season_stats')
+      - ref('nba_players_dim')
+      - ref('nba_seasons_dim')
+      - ref('nba_shot_events')
+      - ref('nba_team_advanced_profile')
+      - ref('nba_team_dim')
+      - ref('nba_team_game_stats')
+      - ref('nba_team_season_summary')
+      - ref('nba_team_seasons_dim')
+
+  - name: nao_nba_agent
+    label: nao NBA analytics agent
+    type: application
+    maturity: medium
+    url: http://localhost:5005
+    description: >
+      nao's chat agent (nao/). Answers metric questions through Cube's views
+      (ADR 0005) and writes SQL over these marts for exploration; its context
+      (nao/databases/, the generated parts of nao/RULES.md, docs/nba/nba_marts.md)
+      is refreshed from the lake and dbt's manifest by task nao:sync and by the
+      nao_nba_context asset in Dagster's nba_pipeline.
+    owner:
+      name: philk1991
+    depends_on:
+      - ref('nba_game_results')
+      - ref('nba_game_types_dim')
+      - ref('nba_league_season_baselines')
+      - ref('nba_player_advanced_career')
+      - ref('nba_player_career_stats')
+      - ref('nba_player_clutch_stats')
+      - ref('nba_player_game_stats')
+      - ref('nba_player_season_advanced')
+      - ref('nba_player_season_stats')
+      - ref('nba_player_shot_zones')
+      - ref('nba_player_stint_advanced')
+      - ref('nba_players_dim')
+      - ref('nba_seasons_dim')
+      - ref('nba_shot_events')
+      - ref('nba_team_advanced_profile')
+      - ref('nba_team_dim')
+      - ref('nba_team_form')
+      - ref('nba_team_game_stats')
+      - ref('nba_team_head_to_head')
+      - ref('nba_team_season_summary')
+      - ref('nba_team_seasons_dim')
+
+  - name: nba_metrics_field_guide
+    label: NBA metrics field guide
+    type: analysis
+    maturity: medium
+    description: >
+      docs/nba-metrics-field-guide/index.html, a self-contained explainer of the
+      NBA metric models with sample rows and column profiles embedded from these
+      tables (task docs:nba-guide, and the nba_metrics_field_guide asset in
+      Dagster's nba_pipeline).
+    owner:
+      name: philk1991
+    depends_on:
+      - ref('int_nba_player_games')
+      - ref('int_nba_team_games')
+      - ref('int_nba_team_season_srs')
+      - ref('int_nba_player_game_context')
+      - ref('int_nba_player_stints')
+      - ref('nba_team_game_stats')
+      - ref('nba_league_season_baselines')
+      - ref('nba_team_advanced_profile')
+      - ref('nba_team_form')
+      - ref('nba_player_stint_advanced')
+      - ref('nba_player_season_advanced')
+      - ref('nba_player_advanced_career')
+      - ref('nba_team_dim')

@@ -24,6 +24,14 @@ crypto_dbt_job = define_asset_job(
 
 nba_pipeline_job = define_asset_job(
     name="nba_pipeline",
-    selection=AssetSelection.groups("nba_ingest") | AssetSelection.groups("nba_dbt"),
-    description="Full-replace ingest of the Kaggle NBA dataset then run dbt staging + mart models",
+    selection=(
+        AssetSelection.groups("nba_ingest")
+        | AssetSelection.groups("nba_dbt")
+        | AssetSelection.groups("nba_downstream")
+    ),
+    description=(
+        "Full-replace ingest of the Kaggle NBA dataset, run dbt staging + mart models "
+        "(golden questions included), then refresh nao's context and the field guide "
+        "and ask Cube the golden questions"
+    ),
 )

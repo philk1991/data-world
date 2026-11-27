@@ -60,7 +60,7 @@ tasks:
       - bash -c "source {{.VENV}} && dbc install 'duckdb=1.5.5'"
 
   dbt:freshness:
-    desc: Check source freshness (payments feed — replaces the old Elementary freshness anomaly tests)
+    desc: "Check source freshness: the payments feed (replaces the old Elementary freshness anomaly tests) and the NBA daily load (raw_nba_games.ingested_at)"
     cmds:
       - bash -c "source {{.VENV}} && cd {{.DBT_DIR}} && dbt source freshness"
 
@@ -253,6 +253,20 @@ tasks:
         '"
       - bash -c 'du -sh data/lake 2>/dev/null || echo "data/lake does not exist — run task lake:init"'
 
+  lake:activity:
+    desc: "Show what every connection to the lake's Postgres catalog is doing: state, wait event, seconds in the current transaction, blocking pids, query. Run it while a dbt build seems stuck on a commit (project plan, Phase 6), to tell lock waits from a slow client."
+    silent: true
+    cmds:
+      - |
+        db=$(echo "${LAKE_CATALOG:-dbname=data_world_lake}" | sed -E 's/.*dbname=([^ ]+).*/\1/')
+        "{{.PG_BIN}}/psql" -d "$db" -c "
+          SELECT pid, application_name, state, wait_event_type, wait_event,
+                 ROUND(EXTRACT(EPOCH FROM now() - xact_start)) AS xact_seconds,
+                 pg_blocking_pids(pid) AS blocked_by, LEFT(query, 100) AS query
+          FROM pg_stat_activity
+          WHERE datname = current_database() AND pid <> pg_backend_pid()
+          ORDER BY xact_start NULLS LAST"
+
   lake:sql:
     desc: "Run a read-only SQL query against the lake and print the result. e.g. task lake:sql SQL='select count(*) from marts.nba_team_dim'"
     requires:
@@ -338,6 +352,24 @@ tasks:
     dir: orchestration
     cmds:
       - bash -c "source ../.venv/bin/activate && pip install -e . --quiet"
+
+  # ── CI ───────────────────────────────────────────────────────────────────────
+
+  ci:static:
+    desc: "Checks that need no lake, Postgres or Cube (what .github/workflows/ci.yml runs on every push): dbt parse, doc-block and Cube description drift, formula and additivity rules, SQLFluff on the models."
+    cmds:
+      - task: dbt:docs:check
+      - task: cube:docs:check
+      - task: cube:formulas:check
+      - task: cube:additivity:check
+      - task: dbt:lint
+
+  ci:lake:
+    desc: "Checks that need the built lake and task cube:dev (run locally or nightly, not in GitHub Actions): NBA unit tests, the golden questions on the marts and through Cube, and the Cube reconciliation. The daily nba_pipeline runs the dbt and Cube golden checks too."
+    cmds:
+      - bash -c "source {{.VENV}} && cd {{.DBT_DIR}} && dbt test --select 'path:models/marts/nba,test_type:unit' 'path:models/intermediate/nba,test_type:unit' 'path:models/staging/nba,test_type:unit' 'path:tests/nba/golden'"
+      - task: cube:golden
+      - task: cube:reconcile
 
   # ── Combined ─────────────────────────────────────────────────────────────────
 
