@@ -419,6 +419,11 @@ tasks:
     cmds:
       - .venv/bin/python cube/scripts/reconcile_marts.py
 
+  cube:golden:
+    desc: "Ask Cube the golden questions (dbt/tests/nba/golden/nba_golden_questions.yml) and compare with the expected answers (needs task cube:dev); fails on any difference. dbt checks the same answers on the marts in every build."
+    cmds:
+      - .venv/bin/python cube/scripts/check_golden.py
+
   cube:mcp:install:
     desc: "Create the Cube MCP server's isolated venv (cube/mcp/.venv). Claude Code starts the server itself over stdio via .mcp.json; it talks only to the local Cube dev server."
     cmds:
@@ -485,3 +490,8 @@ tasks:
       POSTHOG_DISABLED: "true"  # nao's usage analytics (CLI and chat server)
     cmds:
       - bash -c "source ../{{.VENV}} && set -a && { [ ! -f .env ] || source .env; } && set +a && nao test {{.CLI_ARGS}}"
+
+  nao:golden:write:
+    desc: "Write nao/tests/golden/ from the golden questions in dbt/tests/nba/golden/nba_golden_questions.yml (one nao test per question, asserting a Cube query). Run them with task nao:test -- -s golden."
+    cmds:
+      - .venv/bin/python nao/scripts/write_golden_tests.py

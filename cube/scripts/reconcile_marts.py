@@ -12,28 +12,16 @@ Needs the Cube dev server (`task cube:dev`) and the lake. Exits 1 on any
 difference. Run with `task cube:reconcile`.
 """
 
-import base64
-import hashlib
-import hmac
-import json
 import math
-import os
 import sys
-import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotenv import dotenv_values
+from cube_api import CubeError, load
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "data-ingestion"))
 from lake import connect_lake  # noqa: E402
-
-_config = {**dotenv_values(ROOT / "cube" / ".env"), **os.environ}
-API_URL = _config.get("CUBE_API_URL", "http://localhost:4000/cubejs-api/v1").rstrip("/")
-API_SECRET = _config.get("CUBEJS_API_SECRET")
 
 PAGE_SIZE = 10_000
 # Both sides sum the same doubles in a different order, so they agree to about
@@ -257,34 +245,6 @@ CASES = [
 ]
 
 
-def _token() -> str:
-    def b64(raw: bytes) -> bytes:
-        return base64.urlsafe_b64encode(raw).rstrip(b"=")
-
-    now = int(time.time())
-    signing_input = b64(b'{"alg":"HS256","typ":"JWT"}') + b"." + b64(json.dumps({"iat": now, "exp": now + 300}).encode())
-    signature = hmac.new(API_SECRET.encode(), signing_input, hashlib.sha256).digest()
-    return (signing_input + b"." + b64(signature)).decode()
-
-
-def _load(query: dict) -> list[dict]:
-    """POST a query to /load, polling while Cube answers 'Continue wait'."""
-    body = json.dumps({"query": query}).encode()
-    while True:
-        request = urllib.request.Request(f"{API_URL}/load", data=body, method="POST", headers={
-            "Authorization": _token(), "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                result = json.load(response)
-        except urllib.error.HTTPError as exc:
-            sys.exit(f"Cube returned {exc.code}: {exc.read().decode()[:500]}")
-        except urllib.error.URLError as exc:
-            sys.exit(f"Cube is not reachable at {API_URL} ({exc.reason}) -- is `task cube:dev` running?")
-        if result.get("error") == "Continue wait":
-            continue
-        return result["data"]
-
-
 def cube_rows(case: Case) -> dict[tuple, dict]:
     members = lambda names: [f"{case.view}.{name}" for name in names]  # noqa: E731
     query = {
@@ -298,7 +258,7 @@ def cube_rows(case: Case) -> dict[tuple, dict]:
     }
     rows, offset = [], 0
     while True:
-        page = _load({**query, "offset": offset})
+        page = load({**query, "offset": offset})
         rows += page
         if len(page) < PAGE_SIZE:
             break
@@ -353,10 +313,11 @@ def reconcile(conn, case: Case) -> bool:
 
 
 def main() -> None:
-    if not API_SECRET:
-        sys.exit("CUBEJS_API_SECRET is not set (expected in cube/.env).")
     conn = connect_lake(read_only=True)
-    results = [reconcile(conn, case) for case in CASES]
+    try:
+        results = [reconcile(conn, case) for case in CASES]
+    except CubeError as exc:
+        sys.exit(str(exc))
     if not all(results):
         sys.exit(1)
 

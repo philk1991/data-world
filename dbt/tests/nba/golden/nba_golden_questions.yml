@@ -1,0 +1,352 @@
+# Golden questions (plans/nba-staff-ae-project.md, Phase 5): the same question
+# must get the same answer from the marts, from Cube and from nao.
+#
+# This file is the one copy of each question and its expected answers:
+# - dbt: golden_<name>.sql answers it from the marts and macro nba_golden_check
+#   compares the answer with meta.expected (runs in every dbt build).
+# - Cube: cube/scripts/check_golden.py runs meta.cube.query and reads each answer
+#   from meta.cube.answer (task cube:golden, needs task cube:dev).
+# - nao: nao/scripts/write_golden_tests.py writes nao/tests/golden/ from the
+#   description and meta.expected (task nao:golden:write, then task nao:test -- -s golden).
+#
+# Answers are pinned to completed seasons (through 2025-26), so the season in
+# progress can't move them. Rates are written at display precision with half a
+# unit of tolerance; counts are exact.
+#
+# meta.cube.answer maps each expected key to a member, read from the first row,
+# or to {member, row} to read it from the row whose dimensions match, or to
+# {row_number: {...}} for the 1-based position of that row (a rank: Cube has no
+# rank members).
+
+data_tests:
+  - name: golden_kareem_career_points
+    description: How many regular-season career points did Kareem Abdul-Jabbar score?
+    config:
+      meta:
+        expected: {points: 38387}
+        cube:
+          query:
+            measures: [player_career.sum_total_points]
+            filters:
+              - {member: player_career.player_name, operator: equals, values: [Kareem Abdul-Jabbar]}
+          answer: {points: player_career.sum_total_points}
+
+  - name: golden_lebron_points_through_2025_26
+    description: How many points did LeBron James score in the regular season and in the playoffs, up to the end of the 2025-26 season?
+    config:
+      meta:
+        expected: {regular_season_points: 43440, playoff_points: 8521}
+        cube:
+          query:
+            measures: [player_season.sum_total_points]
+            dimensions: [player_season.game_type]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [LeBron James]}
+              - {member: player_season.game_type, operator: equals, values: [Regular Season, Playoffs]}
+              - {member: player_season.season_start_year, operator: lte, values: ["2025"]}
+          answer:
+            regular_season_points: {member: player_season.sum_total_points, row: {player_season.game_type: Regular Season}}
+            playoff_points: {member: player_season.sum_total_points, row: {player_season.game_type: Playoffs}}
+
+  - name: golden_oscar_robertson_triple_doubles
+    # Basketball-Reference has 181; two of its box scores are missing or differ upstream.
+    description: How many regular-season triple-doubles did Oscar Robertson have?
+    config:
+      meta:
+        expected: {triple_doubles: 179}
+        cube:
+          query:
+            measures: [player_game.count_triple_doubles]
+            filters:
+              - {member: player_game.player_name, operator: equals, values: [Oscar Robertson]}
+          answer: {triple_doubles: player_game.count_triple_doubles}
+
+  - name: golden_jason_kidd_triple_doubles
+    description: How many regular-season triple-doubles did Jason Kidd have?
+    config:
+      meta:
+        expected: {triple_doubles: 107}
+        cube:
+          query:
+            measures: [player_game.count_triple_doubles]
+            filters:
+              - {member: player_game.player_name, operator: equals, values: [Jason Kidd]}
+          answer: {triple_doubles: player_game.count_triple_doubles}
+
+  - name: golden_bob_pettit_1958_59_true_shooting
+    description: What was Bob Pettit's true shooting percentage in the 1958-59 regular season?
+    config:
+      meta:
+        expected: {true_shooting_pct: 0.523}
+        tolerance: {true_shooting_pct: 0.0005}
+        cube:
+          query:
+            measures: [player_season.true_shooting_pct]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [Bob Pettit]}
+              - {member: player_season.season_start_year, operator: equals, values: ["1958"]}
+          answer: {true_shooting_pct: player_season.true_shooting_pct}
+
+  - name: golden_bill_russell_1964_65_true_shooting
+    description: What was Bill Russell's true shooting percentage in the 1964-65 regular season?
+    config:
+      meta:
+        expected: {true_shooting_pct: 0.471}
+        tolerance: {true_shooting_pct: 0.0005}
+        cube:
+          query:
+            measures: [player_season.true_shooting_pct]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [Bill Russell]}
+              - {member: player_season.season_start_year, operator: equals, values: ["1964"]}
+          answer: {true_shooting_pct: player_season.true_shooting_pct}
+
+  - name: golden_best_true_shooting_season
+    description: Which qualified player had the best true shooting percentage in a regular season, up to 2025-26?
+    config:
+      meta:
+        expected: {player: Rudy Gobert, season: 2021-22, true_shooting_pct: 0.732}
+        tolerance: {true_shooting_pct: 0.0005}
+        cube:
+          query:
+            measures: [player_season.true_shooting_pct]
+            dimensions: [player_season.player_name, player_season.season_label]
+            segments: [player_season.fg_qualified, player_season.completed_seasons]
+            filters:
+              - {member: player_season.season_start_year, operator: lte, values: ["2025"]}
+            order: {player_season.true_shooting_pct: desc}
+            limit: 1
+          answer:
+            player: player_season.player_name
+            season: player_season.season_label
+            true_shooting_pct: player_season.true_shooting_pct
+
+  - name: golden_most_team_points_2021_22
+    description: Which team scored the most regular-season points in 2021-22?
+    config:
+      meta:
+        expected: {team: Timberwolves, points: 9507}
+        cube:
+          query:
+            measures: [team_game.sum_points]
+            dimensions: [team_game.team_name]
+            filters:
+              - {member: team_game.season_start_year, operator: equals, values: ["2021"]}
+            order: {team_game.sum_points: desc}
+            limit: 1
+          answer: {team: team_game.team_name, points: team_game.sum_points}
+
+  - name: golden_luka_doncic_2025_26_scoring
+    description: How many games did Luka Doncic play in the 2025-26 regular season, and how many points did he average?
+    config:
+      meta:
+        expected: {games: 64, points_per_game: 33.5}
+        tolerance: {points_per_game: 0.05}
+        cube:
+          query:
+            measures: [player_season.sum_games_played, player_season.points_per_game]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [Luka Doncic]}
+              - {member: player_season.season_start_year, operator: equals, values: ["2025"]}
+          answer: {games: player_season.sum_games_played, points_per_game: player_season.points_per_game}
+
+  - name: golden_luka_doncic_2025_26_true_shooting_rank
+    description: What was Luka Doncic's true shooting percentage in the 2025-26 regular season, and where did it rank among qualified shooters?
+    config:
+      meta:
+        expected: {true_shooting_pct: 0.616, rank: 31}
+        tolerance: {true_shooting_pct: 0.0005}
+        cube:
+          query:
+            measures: [player_season.true_shooting_pct]
+            dimensions: [player_season.player_name]
+            segments: [player_season.fg_qualified]
+            filters:
+              - {member: player_season.season_start_year, operator: equals, values: ["2025"]}
+            order: {player_season.true_shooting_pct: desc}
+            limit: 1000
+          answer:
+            true_shooting_pct: {member: player_season.true_shooting_pct, row: {player_season.player_name: Luka Doncic}}
+            rank: {row_number: {player_season.player_name: Luka Doncic}}
+
+  - name: golden_players_through_2025_26
+    description: How many players had played a competitive NBA game by the end of the 2025-26 season?
+    config:
+      meta:
+        expected: {players: 4900}
+        cube:
+          query:
+            measures: [player.count]
+            segments: [player.competitive_players]
+            filters:
+              - {member: player.first_season_start_year, operator: lte, values: ["2025"]}
+          answer: {players: player.count}
+
+  - name: golden_warriors_2015_16
+    description: What was the Golden State Warriors' record in the 2015-16 regular season, with their offensive rating, defensive rating and pace?
+    config:
+      meta:
+        expected: {wins: 73, losses: 9, offensive_rating: 114.5, defensive_rating: 103.8, pace: 99.3}
+        tolerance: {offensive_rating: 0.05, defensive_rating: 0.05, pace: 0.05}
+        cube:
+          query:
+            measures: [team_game.wins, team_game.losses, team_game.offensive_rating, team_game.defensive_rating, team_game.pace]
+            filters:
+              - {member: team_game.team_name, operator: equals, values: [Warriors]}
+              - {member: team_game.season_start_year, operator: equals, values: ["2015"]}
+          answer:
+            wins: team_game.wins
+            losses: team_game.losses
+            offensive_rating: team_game.offensive_rating
+            defensive_rating: team_game.defensive_rating
+            pace: team_game.pace
+
+  - name: golden_bulls_1995_96_record
+    description: What was the Chicago Bulls' regular-season record in 1995-96?
+    config:
+      meta:
+        expected: {wins: 72, losses: 10}
+        cube:
+          query:
+            measures: [team_season.sum_wins, team_season.sum_losses]
+            filters:
+              - {member: team_season.team_name, operator: equals, values: [Bulls]}
+              - {member: team_season.season_start_year, operator: equals, values: ["1995"]}
+          answer: {wins: team_season.sum_wins, losses: team_season.sum_losses}
+
+  - name: golden_most_points_in_a_game
+    description: What is the most points a player has scored in one regular-season game, and who scored them?
+    config:
+      meta:
+        expected: {player: Wilt Chamberlain, points: 100}
+        cube:
+          query:
+            measures: [player_game.max_points]
+            dimensions: [player_game.player_name]
+            order: {player_game.max_points: desc}
+            limit: 1
+          answer: {player: player_game.player_name, points: player_game.max_points}
+
+  - name: golden_wilt_chamberlain_1961_62_scoring
+    description: How many points per game did Wilt Chamberlain average in the 1961-62 regular season?
+    config:
+      meta:
+        expected: {points_per_game: 50.4}
+        tolerance: {points_per_game: 0.05}
+        cube:
+          query:
+            measures: [player_season.points_per_game]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [Wilt Chamberlain]}
+              - {member: player_season.season_start_year, operator: equals, values: ["1961"]}
+          answer: {points_per_game: player_season.points_per_game}
+
+  - name: golden_league_offensive_rating
+    description: What was the league's offensive rating in the 1985-86 and 2016-17 regular seasons?
+    config:
+      meta:
+        expected: {offensive_rating_1985_86: 107.6, offensive_rating_2016_17: 108.8}
+        tolerance: {offensive_rating_1985_86: 0.05, offensive_rating_2016_17: 0.05}
+        cube:
+          query:
+            dimensions: [league_season.season_start_year, league_season.lg_offensive_rating]
+            filters:
+              - {member: league_season.game_type, operator: equals, values: [Regular Season]}
+              - {member: league_season.season_start_year, operator: equals, values: ["1985", "2016"]}
+          answer:
+            offensive_rating_1985_86: {member: league_season.lg_offensive_rating, row: {league_season.season_start_year: 1985}}
+            offensive_rating_2016_17: {member: league_season.lg_offensive_rating, row: {league_season.season_start_year: 2016}}
+
+  - name: golden_lebron_james_2012_13_usage
+    description: What were LeBron James's usage rate, assist percentage and points per 100 possessions in the 2012-13 regular season?
+    config:
+      meta:
+        expected: {usage_pct: 0.299, assist_pct: 0.357, points_per_100: 37.1}
+        tolerance: {usage_pct: 0.0005, assist_pct: 0.0005, points_per_100: 0.05}
+        cube:
+          query:
+            measures: [player_game.usage_pct, player_game.assist_pct, player_game.points_per_100]
+            filters:
+              - {member: player_game.player_name, operator: equals, values: [LeBron James]}
+              - {member: player_game.season_start_year, operator: equals, values: ["2012"]}
+          answer:
+            usage_pct: player_game.usage_pct
+            assist_pct: player_game.assist_pct
+            points_per_100: player_game.points_per_100
+
+  - name: golden_scoring_leader_2024_25
+    description: Who led qualified players in points per game in the 2024-25 regular season, and with how many?
+    config:
+      meta:
+        expected: {player: Shai Gilgeous-Alexander, points_per_game: 32.7}
+        tolerance: {points_per_game: 0.05}
+        cube:
+          query:
+            measures: [player_season.points_per_game]
+            dimensions: [player_season.player_name]
+            segments: [player_season.qualified]
+            filters:
+              - {member: player_season.season_start_year, operator: equals, values: ["2024"]}
+            order: {player_season.points_per_game: desc}
+            limit: 1
+          answer: {player: player_season.player_name, points_per_game: player_season.points_per_game}
+
+  - name: golden_assists_leader_2024_25
+    description: Who led qualified players in assists per game in the 2024-25 regular season, and with how many?
+    config:
+      meta:
+        expected: {player: Trae Young, assists_per_game: 11.6}
+        tolerance: {assists_per_game: 0.05}
+        cube:
+          query:
+            measures: [player_season.assists_per_game]
+            dimensions: [player_season.player_name]
+            segments: [player_season.qualified]
+            filters:
+              - {member: player_season.season_start_year, operator: equals, values: ["2024"]}
+            order: {player_season.assists_per_game: desc}
+            limit: 1
+          answer: {player: player_season.player_name, assists_per_game: player_season.assists_per_game}
+
+  - name: golden_home_win_rate_2024_25
+    description: In the 2024-25 regular season, what share of games did the home team win, leaving out neutral-site games?
+    config:
+      meta:
+        expected: {games: 1222, home_win_rate: 0.543}
+        tolerance: {home_win_rate: 0.0005}
+        cube:
+          query:
+            measures: [game.count, game.home_win_rate]
+            segments: [game.home_court_games]
+            filters:
+              - {member: game.season_start_year, operator: equals, values: ["2024"]}
+              - {member: game.game_type, operator: equals, values: [Regular Season]}
+          answer: {games: game.count, home_win_rate: game.home_win_rate}
+
+  - name: golden_stephen_curry_2015_16_threes
+    description: How many three-pointers did Stephen Curry make in the 2015-16 regular season?
+    config:
+      meta:
+        expected: {three_pointers_made: 402}
+        cube:
+          query:
+            measures: [player_season.sum_three_pointers_made]
+            filters:
+              - {member: player_season.player_name, operator: equals, values: [Stephen Curry]}
+              - {member: player_season.season_start_year, operator: equals, values: ["2015"]}
+          answer: {three_pointers_made: player_season.sum_three_pointers_made}
+
+  - name: golden_stephen_curry_2015_16_clutch
+    description: How many clutch points did Stephen Curry score in the 2015-16 regular season, and what was his clutch true shooting percentage?
+    config:
+      meta:
+        expected: {clutch_points: 137, clutch_true_shooting_pct: 0.637}
+        tolerance: {clutch_true_shooting_pct: 0.0005}
+        cube:
+          query:
+            measures: [shot.points, shot.true_shooting_pct]
+            segments: [shot.clutch]
+            filters:
+              - {member: shot.player_name, operator: equals, values: [Stephen Curry]}
+              - {member: shot.season_start_year, operator: equals, values: ["2015"]}
+          answer: {clutch_points: shot.points, clutch_true_shooting_pct: shot.true_shooting_pct}
