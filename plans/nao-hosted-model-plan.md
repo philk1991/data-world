@@ -1,6 +1,6 @@
 # Move nao to a free hosted model
 
-Status: planned, not started (5 Nov 2026).
+Status: switched 27 Nov 2026 (steps 2, 3 and 7 done; nao's default is `google` / `gemini-3.8-flash`). Steps 4–5 blocked: both test runs that day got 503 "high demand" or "exceeded your current quota" and no answers. Step 1 is answered by that: the free tier doesn't reliably hold a five-question run.
 
 ## Context
 

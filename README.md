@@ -373,7 +373,10 @@ connection comes from `cube/cube.js` (same defaults as `lake.py`).
 ### nao analytics agent
 
 nao-core is installed into `.venv` with the rest of `requirements.txt`. Copy `nao/.env.example` to `nao/.env`. `task nao:sync` builds nao's context from
-the NBA marts. `task nao:dev` chats through a local model, so it also needs Ollama:
+the NBA marts. `task nao:dev` chats through Gemini Flash on Google AI Studio's free
+tier: create a key at aistudio.google.com and set `GEMINI_API_KEY` in the root `.env`
+(or `nao/.env`). The local model is a fallback that keeps everything on the machine;
+it needs Ollama:
 
 ```bash
 brew install ollama && brew services start ollama
@@ -452,7 +455,7 @@ task payments:consumer   # Kafka → DuckDB
 |---|---|
 | `task cube:dev` | Start the Cube dev server + Playground at http://localhost:4000 |
 | `task nao:sync` | Rebuild nao's context from the NBA marts |
-| `task nao:dev` | Start the nao chat UI at http://localhost:5005 (needs Ollama running) |
+| `task nao:dev` | Start the nao chat UI at http://localhost:5005 (needs `GEMINI_API_KEY`, or Ollama for the local fallback) |
 
 ### Lake
 

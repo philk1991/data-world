@@ -32,18 +32,27 @@ databases:
 
 repos: []
 
-# A local model through Ollama (brew services start ollama; task nao:model builds it),
-# so chat costs nothing and nothing leaves the machine. No API key needed.
-# Ollama listens on localhost:11434; set OLLAMA_BASE_URL in nao/.env to change it.
-# nao-core 0.3.31 also supports openai, anthropic, mistral, gemini, openrouter,
-# requesty, bedrock, vertex, qwen, minimax, moonshot, meta and openaiCompatible
-# (hosted ones need a key in nao/.env).
+# Default: Gemini 3.8 Flash on Google AI Studio's free tier (plans/nao-hosted-model-plan.md),
+# because the local model didn't follow the Cube routing reliably. The key is
+# GEMINI_API_KEY in the root .env (the Taskfile loads it) or nao/.env. It is free only
+# while the key's Google Cloud project has no billing account linked: then requests over
+# the free limits are refused (HTTP 429), never charged. Free-tier prompts may be used by
+# Google; nao sends only public NBA data, the schema and RULES.md.
+# Alternative: a local model through Ollama (brew services start ollama; task nao:model
+# builds it), so nothing leaves the machine. No API key needed. Ollama listens on
+# localhost:11434; set OLLAMA_BASE_URL in nao/.env to change it.
+# nao-core 0.3.31 also supports openai, anthropic, mistral, openrouter, requesty,
+# bedrock, vertex, qwen, minimax, moonshot, meta and openaiCompatible.
 llm:
   providers:
+    - provider: google  # the chat server's name for Gemini (the CLI also accepts gemini)
+      api_key: ${{ env('GEMINI_API_KEY') }}
+      models:
+        - id: gemini-3.8-flash
+          default: true
     - provider: ollama
       models:
         - id: nao-qwen3:14b
-          default: true
 
 slack: null
 
@@ -51,6 +60,7 @@ slack: null
 # Questions answered through Cube can't use nao's data verification (it only reads
 # SQL results), so each test asserts the Cube call and records its expected answer
 # in a comment; read the answers in tests/outputs/.
+# Compare with the local model: task nao:test -- -m ollama:nao-qwen3:14b
 test:
   models:
-    - ollama:nao-qwen3:14b
+    - google:gemini-3.8-flash

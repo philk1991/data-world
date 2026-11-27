@@ -469,7 +469,7 @@ tasks:
       - bash -c "source ../{{.VENV}} && nao debug"
 
   nao:dev:
-    desc: "Start the nao chat UI (http://localhost:5005). Uses the local Ollama model in nao_config.yaml, so Ollama must be running (brew services start ollama) and the model built (task nao:model). Answers metric questions through the Cube MCP server (agent/mcps/mcp.json), so start task cube:dev first. Reads the lake READ_ONLY."
+    desc: "Start the nao chat UI (http://localhost:5005). Chats through Gemini Flash by default (GEMINI_API_KEY in the root .env or nao/.env); pick the local Ollama model in the UI as a fallback (brew services start ollama; task nao:model). Answers metric questions through the Cube MCP server (agent/mcps/mcp.json), so start task cube:dev first. Reads the lake READ_ONLY."
     dir: nao
     env:
       POSTHOG_DISABLED: "true"  # nao's usage analytics (CLI and chat server)
